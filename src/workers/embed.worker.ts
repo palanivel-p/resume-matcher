@@ -1,0 +1,53 @@
+/**
+ * Runs the sentence-embedding model in a Web Worker so the page stays responsive.
+ * The model (~23 MB, quantised) downloads from the Hugging Face Hub on first use
+ * and is then cached by the browser. Nothing the user types leaves the device.
+ */
+import { pipeline, type FeatureExtractionPipeline, type ProgressInfo } from "@huggingface/transformers";
+
+const MODEL_ID = "onnx-community/all-MiniLM-L6-v2-ONNX";
+const BATCH_SIZE = 16;
+
+export interface EmbedRequest {
+  id: number;
+  texts: string[];
+}
+
+export type EmbedWorkerMessage =
+  | { type: "download"; percent: number }
+  | { type: "progress"; id: number; done: number; total: number }
+  | { type: "result"; id: number; vectors: number[][] }
+  | { type: "error"; id: number; message: string };
+
+const post = (message: EmbedWorkerMessage) => self.postMessage(message);
+
+let extractor: Promise<FeatureExtractionPipeline> | null = null;
+
+function loadExtractor(): Promise<FeatureExtractionPipeline> {
+  extractor ??= pipeline("feature-extraction", MODEL_ID, {
+    progress_callback: (info: ProgressInfo) => {
+      if (info.status === "progress_total") post({ type: "download", percent: info.progress });
+    },
+  }).catch((error: unknown) => {
+    extractor = null; // allow a retry, e.g. after the network comes back
+    throw error;
+  });
+  return extractor;
+}
+
+self.addEventListener("message", async (event: MessageEvent<EmbedRequest>) => {
+  const { id, texts } = event.data;
+  try {
+    const embed = await loadExtractor();
+    const vectors: number[][] = [];
+    for (let start = 0; start < texts.length; start += BATCH_SIZE) {
+      const batch = texts.slice(start, start + BATCH_SIZE);
+      const output = await embed(batch, { pooling: "mean", normalize: true });
+      vectors.push(...(output.tolist() as number[][]));
+      post({ type: "progress", id, done: Math.min(start + BATCH_SIZE, texts.length), total: texts.length });
+    }
+    post({ type: "result", id, vectors });
+  } catch (error) {
+    post({ type: "error", id, message: error instanceof Error ? error.message : String(error) });
+  }
+});

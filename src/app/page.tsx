@@ -1,69 +1,67 @@
-import Image from "next/image";
+import { ResumeMatcher } from "@/components/ResumeMatcher";
+
+const REPO_URL = "https://github.com/palanivel-p/resume-matcher";
+
+const STEPS = [
+  {
+    title: "Skills check",
+    body: "Over 120 tools and skills are matched by name, so you see exactly which ones the job lists and your résumé doesn't.",
+  },
+  {
+    title: "Meaning match, in your browser",
+    body: "A small AI model (all-MiniLM-L6-v2) runs on your device and finds the résumé sentence closest in meaning to each requirement.",
+  },
+  {
+    title: "Optional AI rewrite",
+    body: "Pick a few bullets and a free AI model rewords them in the job's language, without inventing anything.",
+  },
+];
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+    <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-10 sm:px-6 lg:py-14">
+      <header className="mb-10 max-w-3xl">
+        <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400">Free · Private · Runs in your browser</p>
+        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+          How well does your résumé match the job?
+        </h1>
+        <p className="mt-3 text-pretty text-zinc-600 dark:text-zinc-400">
+          Paste a job post and your résumé. You get a match score, the skills you&apos;re missing, and the closest
+          evidence on your résumé for every requirement. Your résumé is read and analysed on your own device.
+        </p>
+      </header>
+
+      <main className="flex-1">
+        <ResumeMatcher />
+
+        <section aria-labelledby="how-heading" className="mt-16">
+          <h2 id="how-heading" className="text-lg font-semibold">
+            How it works
+          </h2>
+          <ol className="mt-4 grid gap-4 sm:grid-cols-3">
+            {STEPS.map((step, i) => (
+              <li key={step.title} className="card">
+                <span className="text-sm font-medium text-zinc-500">Step {i + 1}</span>
+                <h3 className="mt-1 font-semibold">{step.title}</h3>
+                <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">{step.body}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
       </main>
+
+      <footer className="mt-16 flex flex-wrap justify-between gap-3 border-t border-zinc-200 pt-6 text-sm text-zinc-500 dark:border-zinc-800">
+        <p>
+          Built by{" "}
+          <a href="https://palanivel.vercel.app" className="link">
+            Palanivel Palanisamy
+          </a>
+          . Costs $0 to run.
+        </p>
+        <a href={REPO_URL} className="link">
+          Source code on GitHub
+        </a>
+      </footer>
     </div>
   );
 }

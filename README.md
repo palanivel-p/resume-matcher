@@ -1,36 +1,113 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Resume Matcher
 
-## Getting Started
+[![CI](https://github.com/palanivel-p/resume-matcher/actions/workflows/ci.yml/badge.svg)](https://github.com/palanivel-p/resume-matcher/actions/workflows/ci.yml)
 
-First, run the development server:
+Paste a job post and your résumé (or drop in a PDF) and get:
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- **A match score** that blends the skills the job names with how closely your experience matches each requirement.
+- **Missing skills**, from a dictionary of 120+ tools and skills.
+- **Evidence for each requirement**: the sentence on your résumé that comes closest in meaning, or a clear "gap".
+- **AI bullet rewrites** (optional): pick up to five bullets and get them reworded in the job's language, without invented skills or numbers.
+
+It costs **$0** to run, and the résumé is analysed **on the user's own device**.
+
+## How it works
+
+```mermaid
+flowchart LR
+  PDF["Résumé PDF or text"] -->|"pdf.js, in the browser"| CV["Résumé text"]
+  JOB["Job post"] --> REQ["Requirement lines<br/>(About us, Benefits skipped)"]
+  CV --> SK["Skill dictionary"]
+  JOB --> SK
+  CV --> EMB["all-MiniLM-L6-v2 embeddings<br/>Web Worker, in the browser"]
+  REQ --> EMB
+  EMB --> EV["Closest résumé sentence<br/>per requirement"]
+  SK --> SCORE["Match score"]
+  EV --> SCORE
+  CV -. "selected bullets only" .-> API["/api/rewrite<br/>rate-limited"]
+  API --> GROQ["Groq free tier<br/>gpt-oss-120b, strict JSON"]
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+1. **Skills check (rule-based).** Each skill has spellings and word-boundary rules, so `Node.js`, `C#` and `CI/CD` are found, but "Java" isn't found inside "JavaScript", and "react quickly" doesn't count as React.
+2. **Meaning match (AI, in the browser).** [Transformers.js](https://github.com/huggingface/transformers.js) runs a 23 MB sentence-embedding model in a Web Worker. Each job requirement is compared with every résumé sentence by cosine similarity. The thresholds for strong, partial and gap were tuned on real résumés against real and deliberately unrelated job posts.
+3. **Score.** 60% comes from skills the job names and 40% from requirement coverage. When the job names no known skills, coverage is used alone.
+4. **Rewrite (AI, on the server).** The browser sends only the chosen bullets, the requirement lines and the missing skills to a Next.js route handler. That handler calls Groq with a strict JSON schema, so the answer always has the expected shape, and it validates the answer again with zod.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Why it costs $0
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Part | Why it's free |
+|---|---|
+| Hosting | Vercel's free plan |
+| Match analysis | Runs in the visitor's browser, so there is no server or API cost and no usage limit |
+| PDF reading | pdf.js, in the browser |
+| AI rewrites | Groq's free plan, with no credit card on the account |
 
-## Learn More
+The free AI plan has a daily request limit, so the route handler enforces its own limit: 5 rewrites per visitor and 80 for the whole site each day, below Groq's quota. When the quota runs out, only the rewrite feature pauses and everything else keeps working.
 
-To learn more about Next.js, take a look at the following resources:
+## Privacy
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- The résumé is read and analysed in the browser. It is never uploaded.
+- Only the bullets someone chooses to rewrite are sent to the server, and from there to Groq. Groq doesn't keep API inputs by default. If you deploy this yourself, you can also turn on Zero Data Retention under Data Controls in the Groq console.
+- The API key stays on the server and never reaches the browser.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Tech stack
 
-## Deploy on Vercel
+Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · Transformers.js · pdf.js · zod · Groq API · Vitest · GitHub Actions
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Run it locally
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Requires Node.js 22.13 or later.
+
+```bash
+npm install
+cp .env.example .env.local   # optional: add a free key from https://console.groq.com/keys
+npm run dev
+```
+
+Open http://localhost:3000 and click **Try with sample data**. Without a Groq key everything works except the rewrite button.
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Start the dev server |
+| `npm test` | Run the unit tests (Vitest) |
+| `npm run typecheck` | Type-check the project |
+| `npm run lint` | Lint with ESLint |
+| `npm run build` | Production build |
+
+## Configuration
+
+| Variable | Required | Default | Purpose |
+|---|---|---|---|
+| `GROQ_API_KEY` | No | none | Enables AI rewrites |
+| `GROQ_MODEL` | No | `openai/gpt-oss-120b` | Groq model ID |
+| `REWRITE_LIMIT_PER_USER` | No | `5` | Rewrites per visitor per day |
+| `REWRITE_LIMIT_GLOBAL` | No | `80` | Rewrites for the whole site per day |
+
+## Project structure
+
+```
+src/
+  app/
+    page.tsx               Page layout
+    api/rewrite/route.ts   Rate-limited proxy to Groq
+  components/              Input form and result panels
+  lib/
+    skills.ts              Skill dictionary and matcher
+    text.ts                Turns résumé and job text into sentences, bullets and requirements
+    match.ts               Scoring
+    embedder.ts            Talks to the in-browser model's worker
+    rewrite.ts             Request and response rules, prompt, output parsing
+    groq.ts                Groq client (server only)
+    rate-limit.ts          Daily per-visitor and global limits
+  workers/
+    embed.worker.ts        Runs the embedding model off the main thread
+```
+
+The core logic in `src/lib` has unit tests next to it (`*.test.ts`). They cover the scoring with a stand-in embedding model, PDF line reassembly, the rate limiter, and the Groq client's error handling with a mocked `fetch`.
+
+## Trade-offs and next steps
+
+- **The rate limit lives in server memory.** On serverless hosting each instance counts separately, and a cold start resets the count. That's fine for a free demo, because Groq's own 429 is handled too. A real product would keep the counts in Redis.
+- **The skill dictionary is hand-made.** It is predictable and easy to test, but it only knows the skills it lists. Next step: let users add their own.
+- **PDF layouts vary.** Multi-column résumés can come out in a mixed-up order. The extracted text is shown so the user can fix it before analysing.
+- **Ideas:** compare one résumé against several jobs, export a report as PDF, and highlight matched words in the résumé.
