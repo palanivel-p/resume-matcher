@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/palanivel-p/resume-matcher/actions/workflows/ci.yml/badge.svg)](https://github.com/palanivel-p/resume-matcher/actions/workflows/ci.yml)
 
+**Live demo: [palanivel-resume-matcher.vercel.app](https://palanivel-resume-matcher.vercel.app)**
+
 Paste a job post and your résumé (or drop in a PDF) and get:
 
 - **A match score** that blends the skills the job names with how closely your experience matches each requirement.
