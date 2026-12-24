@@ -12,10 +12,17 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+// Link previews need absolute URLs. Change this if you deploy your own copy.
+const SITE_URL = "https://palanivel-resume-matcher.vercel.app";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "Resume Matcher: free, private résumé vs job match",
   description:
     "Score how well your résumé matches a job post, see missing skills, and rewrite bullets with AI. Runs in your browser for free.",
+  // The preview title and description come from the two fields above, the picture from opengraph-image.tsx.
+  openGraph: { type: "website", siteName: "Resume Matcher", url: "/" },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

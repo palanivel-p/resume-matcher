@@ -4,6 +4,10 @@
 
 **Live demo: [palanivel-resume-matcher.vercel.app](https://palanivel-resume-matcher.vercel.app)**
 
+![Resume Matcher results: a score of 58 out of 100, "Good match", the skills missing from the résumé, and the closest résumé sentence for each job requirement](docs/screenshot.png)
+
+*Results for the built-in sample résumé and job post.*
+
 Paste a job post and your résumé (or drop in a PDF) and get:
 
 - **A match score** that blends the skills the job names with how closely your experience matches each requirement.
@@ -91,6 +95,7 @@ Open http://localhost:3000 and click **Try with sample data**. Without a Groq ke
 src/
   app/
     page.tsx               Page layout
+    opengraph-image.tsx    Picture shown when the link is shared
     api/rewrite/route.ts   Rate-limited proxy to Groq
   components/              Input form and result panels
   lib/
