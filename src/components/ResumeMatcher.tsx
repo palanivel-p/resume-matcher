@@ -55,6 +55,11 @@ export function ResumeMatcher() {
     setStatus({ kind: "reading-file" });
     try {
       const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+      const isText = file.type === "text/plain" || file.name.toLowerCase().endsWith(".txt");
+      if (!isPdf && !isText) {
+        // Drag and drop ignores the file input's `accept`, so Word files and images can get here.
+        throw new Error("Only PDF and .txt files can be read. Save your résumé as a PDF, or paste the text instead.");
+      }
       const text = isPdf ? await readPdfText(file) : await file.text();
       setResume(text);
       setFileName(file.name);
@@ -67,6 +72,7 @@ export function ResumeMatcher() {
   function onDrop(event: DragEvent<HTMLDivElement>) {
     event.preventDefault();
     setDragging(false);
+    if (busy) return;
     const file = event.dataTransfer.files[0];
     if (file) void loadFile(file);
   }
