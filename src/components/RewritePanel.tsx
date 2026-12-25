@@ -2,12 +2,26 @@
 
 import { useEffect, useState } from "react";
 import { REWRITE_LIMITS, type RewriteItem, type RewriteResponse, type RewriteStatus } from "@/lib/rewrite";
+import { compareRewrite } from "@/lib/rewrite-check";
 import { CopyButton } from "./CopyButton";
 
 interface Props {
   bullets: string[];
   requirements: string[];
   missingSkills: string[];
+}
+
+/** Points out skills and numbers the AI added or lost, so nothing untrue ends up on a résumé. */
+function ChangeNote({ original, rewritten }: RewriteItem) {
+  const { added, dropped } = compareRewrite(original, rewritten);
+  if (added.length === 0 && dropped.length === 0) return null;
+  return (
+    <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+      <span className="font-medium">Check before using.</span>
+      {added.length > 0 && ` Not in your original: ${added.join(", ")}.`}
+      {dropped.length > 0 && ` Left out by the AI: ${dropped.join(", ")}.`}
+    </p>
+  );
 }
 
 export function RewritePanel({ bullets, requirements, missingSkills }: Props) {
@@ -154,6 +168,7 @@ export function RewritePanel({ bullets, requirements, missingSkills }: Props) {
               <li key={item.original} className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
                 <p className="text-sm text-zinc-500 line-through decoration-zinc-400/60">{item.original}</p>
                 <p className="mt-2 font-medium">{item.rewritten}</p>
+                <ChangeNote {...item} />
                 <div className="mt-2 flex items-start justify-between gap-3">
                   <p className="text-xs text-zinc-500">{item.reason}</p>
                   <CopyButton text={item.rewritten} />

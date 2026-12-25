@@ -13,7 +13,7 @@ Paste a job post and your résumé (or drop in a PDF or Word file) and get:
 - **A match score** that blends the skills the job names with how closely your experience matches each requirement.
 - **Missing skills**, from a dictionary of 120+ tools and skills.
 - **Evidence for each requirement**: the sentence on your résumé that comes closest in meaning, or a clear "gap".
-- **AI bullet rewrites** (optional): pick up to five bullets and get them reworded in the job's language, without invented skills or numbers.
+- **AI bullet rewrites** (optional): pick up to five bullets and get them reworded in the job's language. Any skill or number the AI adds or leaves out is pointed out.
 
 It costs **$0** to run, and the résumé is analysed **on the user's own device**.
 
@@ -37,7 +37,7 @@ flowchart LR
 1. **Skills check (rule-based).** Each skill has spellings and word-boundary rules, so `Node.js`, `C#` and `CI/CD` are found, but "Java" isn't found inside "JavaScript", and "react quickly" doesn't count as React.
 2. **Meaning match (AI, in the browser).** [Transformers.js](https://github.com/huggingface/transformers.js) runs a 23 MB sentence-embedding model in a Web Worker. Each job requirement is compared with every résumé sentence by cosine similarity. The thresholds for strong, partial and gap were tuned on real résumés against real and deliberately unrelated job posts.
 3. **Score.** 60% comes from skills the job names and 40% from requirement coverage. When the job names no known skills, coverage is used alone.
-4. **Rewrite (AI, on the server).** The browser sends only the chosen bullets, the requirement lines and the missing skills to a Next.js route handler. That handler calls Groq with a strict JSON schema, so the answer always has the expected shape, and it validates the answer again with zod.
+4. **Rewrite (AI, on the server).** The browser sends only the chosen bullets, the requirement lines and the missing skills to a Next.js route handler. That handler calls Groq with a strict JSON schema, so the answer always has the expected shape, and it validates the answer again with zod. The page then compares the skills and numbers in each rewrite with the original, because the model sometimes drops one.
 
 ## Why it costs $0
 
@@ -106,6 +106,7 @@ src/
     docx.ts                Turns a Word file into text, bullets included
     embedder.ts            Talks to the in-browser model's worker
     rewrite.ts             Request and response rules, prompt, output parsing
+    rewrite-check.ts       Compares a rewrite with its original
     groq.ts                Groq client (server only)
     rate-limit.ts          Daily per-visitor and global limits
   workers/

@@ -153,8 +153,8 @@ export const SKILLS: Skill[] = [
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
- * Build a pattern for one spelling. Spaces and hyphens are interchangeable,
- * and the match must not sit inside a longer word: "Java" must not match
+ * Build a pattern for one spelling. Spaces and hyphens are interchangeable, including the
+ * typographic hyphens that look the same. The match must not sit inside a longer word: "Java" must not match
  * "JavaScript", and "Git" must not match "GitHub".
  */
 function spellingPattern(spelling: string): string {
@@ -162,7 +162,7 @@ function spellingPattern(spelling: string): string {
     .trim()
     .split(/[\s-]+/)
     .map(escapeRegExp)
-    .join("[\\s-]+");
+    .join("[\\s\\u2010\\u2011-]+");
   return `(?<![A-Za-z0-9])${body}(?![A-Za-z0-9+#])`;
 }
 

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { normalizeWhitespace } from "./text";
 
 /**
  * The contract between the browser and /api/rewrite, plus the prompt and the
@@ -112,6 +113,9 @@ const modelOutputSchema = z.object({
   rewrites: z.array(z.object({ index: z.number().int(), rewritten: z.string(), reason: z.string() })),
 });
 
+/** The model likes typographic hyphens and spaces. They look normal but break keyword searches, so use plain ones. */
+const toPlainText = (s: string) => normalizeWhitespace(s.replace(/[\u2010\u2011]/g, "-"));
+
 /**
  * Validate the model's JSON and line each rewrite up with its original bullet.
  * Indexes are 1-based, matching the numbered list in the prompt. Duplicates,
@@ -133,7 +137,7 @@ export function parseModelOutput(content: string, bullets: string[]): RewriteIte
   for (const { index, rewritten, reason } of parsed.data.rewrites) {
     const i = index - 1;
     if (i < 0 || i >= bullets.length || byIndex.has(i) || !rewritten.trim()) continue;
-    byIndex.set(i, { original: bullets[i], rewritten: rewritten.trim(), reason: reason.trim() });
+    byIndex.set(i, { original: bullets[i], rewritten: toPlainText(rewritten), reason: toPlainText(reason) });
   }
   if (byIndex.size === 0) {
     throw new RewriteOutputError("The AI didn't return any usable rewrites.");

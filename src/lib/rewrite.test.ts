@@ -60,6 +60,15 @@ describe("parseModelOutput", () => {
     expect(parseModelOutput(content, bullets)).toEqual([{ original: bullets[1], rewritten: "First", reason: "" }]);
   });
 
+  it("swaps typographic hyphens and spaces for plain ones", () => {
+    const content = JSON.stringify({
+      rewrites: [{ index: 1, rewritten: "Cut load time by 40\u00a0% through code\u2011splitting", reason: "Job\u2011style wording." }],
+    });
+    expect(parseModelOutput(content, bullets)).toEqual([
+      { original: bullets[0], rewritten: "Cut load time by 40 % through code-splitting", reason: "Job-style wording." },
+    ]);
+  });
+
   it("throws a RewriteOutputError for bad JSON or no usable rewrites", () => {
     expect(() => parseModelOutput("not json", bullets)).toThrow(RewriteOutputError);
     expect(() => parseModelOutput('{"rewrites": []}', bullets)).toThrow(RewriteOutputError);

@@ -20,6 +20,7 @@ describe("findSkills", () => {
     expect(findSkills("test-driven development and machine-learning")).toEqual(
       expect.arrayContaining(["TDD", "Machine learning"]),
     );
+    expect(findSkills("scikit\u2011learn")).toEqual(["scikit-learn"]); // a hyphen that only looks normal
   });
 
   it("ignores everyday words that share a name with a skill", () => {
