@@ -1,44 +1,59 @@
 "use client";
 
-import { useId, useRef, useState, type DragEvent } from "react";
+import { Activity, useId, useRef, useState, type DragEvent } from "react";
+import { rankJobs, type RankedJob } from "@/lib/compare";
 import { embedInBrowser, type EmbedProgress } from "@/lib/embedder";
-import { analyzeMatch, MatchInputError, type MatchResult } from "@/lib/match";
+import { MatchInputError } from "@/lib/match";
 import { readResumeFile, RESUME_FILE_TYPES } from "@/lib/resume-file";
-import { SAMPLE_JOB, SAMPLE_RESUME } from "@/lib/sample";
+import { SAMPLE_JOBS, SAMPLE_RESUME } from "@/lib/sample";
 import { extractBullets } from "@/lib/text";
+import { JobRanking } from "./JobRanking";
+import { JobsCard } from "./JobsCard";
 import { RequirementsPanel } from "./RequirementsPanel";
 import { RewritePanel } from "./RewritePanel";
 import { ScoreSummary } from "./ScoreSummary";
 import { SkillsPanel } from "./SkillsPanel";
 
 const MIN_CHARS = 80;
+const isLongEnough = (text: string) => text.trim().length >= MIN_CHARS;
+
+interface Progress {
+  /** The job being compared, counting from 1. */
+  job: number;
+  jobCount: number;
+  model: EmbedProgress | null;
+}
 
 type Status =
   | { kind: "idle" }
   | { kind: "reading-file" }
-  | { kind: "analyzing"; progress: EmbedProgress | null }
+  | { kind: "analyzing"; progress: Progress }
   | { kind: "error"; message: string };
 
 interface Analysis {
   id: number;
-  match: MatchResult;
+  /** Best match first. */
+  jobs: RankedJob[];
+  /** Index of the job whose details are on screen. */
+  shown: number;
   bullets: string[];
 }
 
-function progressText(progress: EmbedProgress | null): { text: string; percent: number | null } {
-  if (!progress) return { text: "Starting the AI model…", percent: null };
-  if (progress.stage === "download") {
-    return { text: "Downloading the AI model (about 23 MB, first time only)…", percent: Math.round(progress.percent) };
+function progressText({ job, jobCount, model }: Progress): { text: string; percent: number | null } {
+  if (!model) return { text: "Starting the AI model…", percent: null };
+  if (model.stage === "download") {
+    return { text: "Downloading the AI model (about 23 MB, first time only)…", percent: Math.round(model.percent) };
   }
+  const target = jobCount > 1 ? `job ${job} of ${jobCount}` : "the job";
   return {
-    text: `Comparing your résumé with the job… ${progress.done} of ${progress.total} sentences`,
-    percent: Math.round((progress.done / progress.total) * 100),
+    text: `Comparing your résumé with ${target}… ${model.done} of ${model.total} sentences`,
+    percent: Math.round(((job - 1 + model.done / model.total) / jobCount) * 100),
   };
 }
 
 export function ResumeMatcher() {
   const [resume, setResume] = useState("");
-  const [job, setJob] = useState("");
+  const [jobs, setJobs] = useState([""]);
   const [fileName, setFileName] = useState<string | null>(null);
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
@@ -46,10 +61,11 @@ export function ResumeMatcher() {
   const fileInput = useRef<HTMLInputElement>(null);
   const results = useRef<HTMLDivElement>(null);
   const resumeId = useId();
-  const jobId = useId();
 
+  const filledJobs = jobs.filter((job) => job.trim());
+  const shortJob = jobs.findIndex((job) => job.trim() && !isLongEnough(job));
   const busy = status.kind === "reading-file" || status.kind === "analyzing";
-  const canAnalyze = !busy && resume.trim().length >= MIN_CHARS && job.trim().length >= MIN_CHARS;
+  const canAnalyze = !busy && isLongEnough(resume) && filledJobs.length > 0 && shortJob < 0;
 
   async function loadFile(file: File) {
     setStatus({ kind: "reading-file" });
@@ -71,12 +87,14 @@ export function ResumeMatcher() {
   }
 
   async function analyze() {
-    setStatus({ kind: "analyzing", progress: null });
+    const jobCount = filledJobs.length;
+    setJobs(filledJobs); // drop boxes left empty, so the job numbers match the results
+    setStatus({ kind: "analyzing", progress: { job: 1, jobCount, model: null } });
     try {
-      const match = await analyzeMatch(resume, job, (texts) =>
-        embedInBrowser(texts, (progress) => setStatus({ kind: "analyzing", progress })),
+      const ranked = await rankJobs(resume, filledJobs, (texts, job) =>
+        embedInBrowser(texts, (model) => setStatus({ kind: "analyzing", progress: { job, jobCount, model } })),
       );
-      setAnalysis((previous) => ({ id: (previous?.id ?? 0) + 1, match, bullets: extractBullets(resume) }));
+      setAnalysis((previous) => ({ id: (previous?.id ?? 0) + 1, jobs: ranked, shown: 0, bullets: extractBullets(resume) }));
       setStatus({ kind: "idle" });
       requestAnimationFrame(() => results.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
     } catch (error) {
@@ -91,20 +109,21 @@ export function ResumeMatcher() {
 
   function loadSample() {
     setResume(SAMPLE_RESUME);
-    setJob(SAMPLE_JOB);
+    setJobs(SAMPLE_JOBS);
     setFileName(null);
     setStatus({ kind: "idle" });
   }
 
   function clearAll() {
     setResume("");
-    setJob("");
+    setJobs([""]);
     setFileName(null);
     setAnalysis(null);
     setStatus({ kind: "idle" });
   }
 
   const progress = status.kind === "analyzing" ? progressText(status.progress) : null;
+  const shownJob = analysis?.jobs[analysis.shown];
 
   return (
     <div className="space-y-8">
@@ -118,7 +137,7 @@ export function ResumeMatcher() {
           onDragLeave={() => setDragging(false)}
           onDrop={onDrop}
         >
-          {/* Both card headers share min-h-10 so the two text boxes line up despite the Upload button. */}
+          {/* Both card headers share min-h-10 so the two text boxes line up. */}
           <div className="mb-3 flex min-h-10 items-center justify-between gap-3">
             <label htmlFor={resumeId} className="text-lg font-semibold">
               Your résumé
@@ -152,38 +171,30 @@ export function ResumeMatcher() {
           </p>
         </div>
 
-        <div className="card flex flex-col">
-          <div className="mb-3 flex min-h-10 items-center">
-            <label htmlFor={jobId} className="text-lg font-semibold">
-              Job description
-            </label>
-          </div>
-          <textarea
-            id={jobId}
-            value={job}
-            onChange={(event) => setJob(event.target.value)}
-            placeholder="Paste the full job post, including the requirements."
-            className="field min-h-72 flex-1"
-            spellCheck={false}
-          />
-          <p className="mt-2 text-xs text-zinc-500">Paste the whole post. Sections like “About us” and “Benefits” are skipped.</p>
-        </div>
+        <JobsCard jobs={jobs} onChange={setJobs} busy={busy} />
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" className="btn-primary" onClick={analyze} disabled={!canAnalyze}>
-          {status.kind === "analyzing" ? "Analysing…" : "Analyse match"}
+          {status.kind === "analyzing"
+            ? "Analysing…"
+            : filledJobs.length > 1
+              ? `Compare ${filledJobs.length} jobs`
+              : "Analyse match"}
         </button>
         <button type="button" className="btn-secondary" onClick={loadSample} disabled={busy}>
           Try with sample data
         </button>
-        {(resume || job || analysis) && (
+        {(resume || filledJobs.length > 0 || analysis) && (
           <button type="button" className="btn-ghost" onClick={clearAll} disabled={busy}>
             Clear
           </button>
         )}
-        {!canAnalyze && !busy && (resume || job) && (
-          <span className="text-sm text-zinc-500">Add a little more text to both boxes to analyse.</span>
+        {!canAnalyze && !busy && (resume || filledJobs.length > 0) && (
+          <span className="text-sm text-zinc-500">
+            Add a little more text to {isLongEnough(resume) && jobs.length > 1 && shortJob >= 0 ? `job ${shortJob + 1}` : "both boxes"}{" "}
+            to analyse.
+          </span>
         )}
       </div>
 
@@ -208,23 +219,32 @@ export function ResumeMatcher() {
         )}
       </div>
 
-      {analysis && (
+      {analysis && shownJob && (
         <div ref={results} className="scroll-mt-6 space-y-6">
+          {analysis.jobs.length > 1 && (
+            <JobRanking jobs={analysis.jobs} shown={analysis.shown} onShow={(shown) => setAnalysis({ ...analysis, shown })} />
+          )}
           <div className="grid gap-6 lg:grid-cols-5">
             <div className="lg:col-span-3">
-              <ScoreSummary result={analysis.match} />
+              <ScoreSummary result={shownJob.match} jobTitle={analysis.jobs.length > 1 ? shownJob.title : undefined} />
             </div>
             <div className="lg:col-span-2">
-              <SkillsPanel result={analysis.match} />
+              <SkillsPanel result={shownJob.match} />
             </div>
           </div>
-          <RequirementsPanel key={`req-${analysis.id}`} result={analysis.match} />
-          <RewritePanel
-            key={`rw-${analysis.id}`}
-            bullets={analysis.bullets}
-            requirements={analysis.match.requirements.map((r) => r.requirement)}
-            missingSkills={analysis.match.missingSkills}
-          />
+          <RequirementsPanel key={`req-${analysis.id}`} result={shownJob.match} />
+          {/* Each job keeps its own panel, so looking at another job doesn't throw away finished rewrites. */}
+          <div>
+            {analysis.jobs.map((job) => (
+              <Activity key={`rw-${analysis.id}-${job.number}`} mode={job === shownJob ? "visible" : "hidden"}>
+                <RewritePanel
+                  bullets={analysis.bullets}
+                  requirements={job.match.requirements.map((r) => r.requirement)}
+                  missingSkills={job.match.missingSkills}
+                />
+              </Activity>
+            ))}
+          </div>
         </div>
       )}
     </div>

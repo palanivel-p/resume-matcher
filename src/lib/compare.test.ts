@@ -1,0 +1,48 @@
+import { describe, expect, it, vi } from "vitest";
+import { commonGaps, rankJobs } from "./compare";
+import { analyzeMatch, MatchInputError } from "./match";
+
+/** Stands in for the AI model: two sentences are close when both mention web apps, or both mention cooking. */
+const embed = async (texts: string[]) => texts.map((text) => [/web app/i.test(text) ? 1 : 0, /cook/i.test(text) ? 1 : 0]);
+
+const RESUME = "• Built web apps with React and TypeScript\n• Tested web apps with Jest";
+const CHEF = "Head Chef, Blue Door\nRequirements\n- Cook dinner for 80 guests\n- Plan a new menu every week";
+const FRONTEND = "Frontend Developer, Pixel Works\nRequirements\n- Build web apps with React\n- Run web apps on AWS";
+
+describe("rankJobs", () => {
+  it("puts the best match first and remembers which job it was", async () => {
+    const ranked = await rankJobs(RESUME, [CHEF, FRONTEND], embed);
+    expect(ranked.map(({ number, title }) => ({ number, title }))).toEqual([
+      { number: 2, title: "Frontend Developer, Pixel Works" },
+      { number: 1, title: "Head Chef, Blue Door" },
+    ]);
+  });
+
+  it("scores each job as if it were the only one", async () => {
+    const [best, other] = await rankJobs(RESUME, [CHEF, FRONTEND], embed);
+    expect(best.match).toEqual(await analyzeMatch(RESUME, FRONTEND, embed));
+    expect(other.match).toEqual(await analyzeMatch(RESUME, CHEF, embed));
+  });
+
+  it("says which job can't be read, before running the model", async () => {
+    const model = vi.fn(embed);
+    const ranking = rankJobs(RESUME, [FRONTEND, "About us\nWe are a friendly team of forty people."], model);
+    await expect(ranking).rejects.toThrow(MatchInputError);
+    await expect(ranking).rejects.toThrow("requirements in job 2");
+    expect(model).not.toHaveBeenCalled();
+  });
+});
+
+describe("commonGaps", () => {
+  it("lists missing skills that more than one job asks for, most wanted first", async () => {
+    const jobs = [
+      "- Build web apps with React, GraphQL and AWS",
+      "- Run web apps on AWS with Kubernetes",
+      "- Design web apps around GraphQL and AWS",
+    ];
+    expect(commonGaps(await rankJobs(RESUME, jobs, embed))).toEqual([
+      { skill: "AWS", count: 3 },
+      { skill: "GraphQL", count: 2 },
+    ]);
+  });
+});

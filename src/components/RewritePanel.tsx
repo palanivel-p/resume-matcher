@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { REWRITE_LIMITS, type RewriteItem, type RewriteResponse, type RewriteStatus } from "@/lib/rewrite";
 import { compareRewrite } from "@/lib/rewrite-check";
 import { CopyButton } from "./CopyButton";
@@ -32,6 +32,7 @@ export function RewritePanel({ bullets, requirements, missingSkills }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [rewrites, setRewrites] = useState<RewriteItem[]>([]);
+  const headingId = useId(); // there is one panel per job
 
   useEffect(() => {
     let cancelled = false;
@@ -94,9 +95,9 @@ export function RewritePanel({ bullets, requirements, missingSkills }: Props) {
   const outOfUses = status?.enabled && status.remainingToday === 0;
 
   return (
-    <section aria-labelledby="rewrite-heading" className="card">
+    <section aria-labelledby={headingId} className="card">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="rewrite-heading" className="text-lg font-semibold">
+        <h2 id={headingId} className="text-lg font-semibold">
           Rewrite bullets for this job <span className="ml-1 align-middle text-xs font-medium text-violet-700 dark:text-violet-300">AI</span>
         </h2>
         {status?.enabled && (

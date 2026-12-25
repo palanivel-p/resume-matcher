@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { CoverageStatus, MatchResult } from "@/lib/match";
+import { PillButton } from "./PillButton";
 
 const STATUS: Record<CoverageStatus, { label: string; pill: string }> = {
   strong: {
@@ -39,19 +40,9 @@ export function RequirementsPanel({ result }: { result: MatchResult }) {
         </h2>
         <div role="group" aria-label="Filter requirements" className="flex flex-wrap gap-1.5">
           {filters.map(({ value, label, count }) => (
-            <button
-              key={value}
-              type="button"
-              onClick={() => setFilter(value)}
-              aria-pressed={filter === value}
-              className={`rounded-full px-3 py-1 text-sm transition-colors ${
-                filter === value
-                  ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900"
-                  : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
-              }`}
-            >
+            <PillButton key={value} pressed={filter === value} onClick={() => setFilter(value)}>
               {label} <span className="tabular-nums opacity-70">{count}</span>
-            </button>
+            </PillButton>
           ))}
         </div>
       </div>

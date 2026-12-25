@@ -27,7 +27,8 @@ export default function Home() {
         </h1>
         <p className="mt-3 text-pretty text-zinc-600 dark:text-zinc-400">
           Paste a job post and your résumé. You get a match score, the skills you&apos;re missing, and the closest
-          evidence on your résumé for every requirement. Your résumé is read and analysed on your own device.
+          evidence on your résumé for every requirement. Add more jobs to see which one fits best. Your résumé is read
+          and analysed on your own device.
         </p>
       </header>
 

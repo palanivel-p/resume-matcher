@@ -53,3 +53,44 @@ Benefits
 • Health insurance and 25 days of paid leave
 
 We are an equal opportunity employer.`;
+
+const SAMPLE_FULL_STACK_JOB = `Full-Stack Developer (Node.js) — Harbourline Parcels (fictional)
+
+About us
+Harbourline Parcels helps small shops ship anywhere. We are 120 people in two offices.
+
+What you'll do
+• Build REST APIs in Node.js and Express for our parcel tracking platform
+• Design PostgreSQL schemas and keep slow queries under control
+• Add features to the React dashboard our support team uses
+• Run services in Docker on AWS and look after them in production
+• Review code and help junior developers grow
+
+Requirements
+• 3+ years of backend experience with Node.js and TypeScript
+• Experience with Docker, AWS and CI/CD pipelines
+• Experience with Redis or another cache
+• Good understanding of API security and authentication
+
+Benefits
+• Hybrid working and a learning budget`;
+
+const SAMPLE_DATA_JOB = `Data Analyst — Crestfall Energy (fictional)
+
+What you'll do
+• Build Power BI dashboards that show how customers use energy
+• Answer questions from the sales and finance teams with SQL
+• Clean and combine data from several systems with Python and pandas
+• Explain findings to people who don't work with data
+
+Requirements
+• 2+ years of experience as a data analyst
+• Strong SQL and Excel skills
+• Experience with Python and basic statistics
+• Experience with Tableau or Power BI
+
+Benefits
+• 28 days of paid leave`;
+
+/** Three jobs that fit the sample résumé to different degrees. The best one isn't first, so the ranking shows. */
+export const SAMPLE_JOBS = [SAMPLE_FULL_STACK_JOB, SAMPLE_JOB, SAMPLE_DATA_JOB];

@@ -184,6 +184,21 @@ export function extractRequirements(jobText: string, maxRequirements = 40): stri
   return collectChunks(source, { minWords: 3, maxChunks: maxRequirements });
 }
 
+// Headings that job sites put above the title, and labels in front of it.
+const NOT_A_TITLE =
+  /^(?:about (?:us|the (?:job|role|position|company))|(?:full )?job (?:description|details|summary|overview)|description|overview|the role|who we are)\s*:?$/i;
+const TITLE_LABEL = /^(?:job title|title|position|role)\s*[:–-]\s*/i;
+
+/** A short name for a job post: its first line, unless that's only a heading like "About the job". */
+export function jobTitle(jobText: string, maxLength = 80): string | null {
+  const line = jobText
+    .split(/\r?\n/)
+    .map((raw) => normalizeWhitespace(raw).replace(BULLET_RE, "").replace(TITLE_LABEL, ""))
+    .find((candidate) => candidate && !NOT_A_TITLE.test(candidate));
+  if (!line) return null;
+  return line.length > maxLength ? `${line.slice(0, maxLength - 1).trimEnd()}…` : line;
+}
+
 const CONTACT_INFO = /@|https?:\/\/|www\.|\+?\d[\d\s()-]{7,}\d/;
 
 /**

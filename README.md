@@ -4,13 +4,14 @@
 
 **Live demo: [palanivel-resume-matcher.vercel.app](https://palanivel-resume-matcher.vercel.app)**
 
-![Resume Matcher results: a score of 58 out of 100, "Good match", the skills missing from the résumé, and the closest résumé sentence for each job requirement](docs/screenshot.png)
+![Resume Matcher results: three jobs ranked by how well they fit the résumé, then the best one in detail, with a score of 58 out of 100, "Good match", and the skills missing from the résumé](docs/screenshot.png)
 
-*Results for the built-in sample résumé and job post.*
+*Results for the built-in sample résumé and job posts.*
 
 Paste a job post and your résumé (or drop in a PDF or Word file) and get:
 
 - **A match score** that blends the skills the job names with how closely your experience matches each requirement.
+- **Job comparison**: add up to five job posts to see which one fits best, and which missing skills come up most.
 - **Missing skills**, from a dictionary of 120+ tools and skills.
 - **Evidence for each requirement**: the sentence on your résumé that comes closest in meaning, or a clear "gap".
 - **AI bullet rewrites** (optional): pick up to five bullets and get them reworded in the job's language. Any skill or number the AI adds or leaves out is pointed out.
@@ -36,7 +37,7 @@ flowchart LR
 
 1. **Skills check (rule-based).** Each skill has spellings and word-boundary rules, so `Node.js`, `C#` and `CI/CD` are found, but "Java" isn't found inside "JavaScript", and "react quickly" doesn't count as React.
 2. **Meaning match (AI, in the browser).** [Transformers.js](https://github.com/huggingface/transformers.js) runs a 23 MB sentence-embedding model in a Web Worker. Each job requirement is compared with every résumé sentence by cosine similarity. The thresholds for strong, partial and gap were tuned on real résumés against real and deliberately unrelated job posts.
-3. **Score.** 60% comes from skills the job names and 40% from requirement coverage. When the job names no known skills, coverage is used alone.
+3. **Score.** 60% comes from skills the job names and 40% from requirement coverage. When the job names no known skills, coverage is used alone. With several jobs, each one is scored on its own and the best match is listed first.
 4. **Rewrite (AI, on the server).** The browser sends only the chosen bullets, the requirement lines and the missing skills to a Next.js route handler. That handler calls Groq with a strict JSON schema, so the answer always has the expected shape, and it validates the answer again with zod. The page then compares the skills and numbers in each rewrite with the original, because the model sometimes drops one.
 
 ## Why it costs $0
@@ -102,6 +103,7 @@ src/
     skills.ts              Skill dictionary and matcher
     text.ts                Turns résumé and job text into sentences, bullets and requirements
     match.ts               Scoring
+    compare.ts             Ranks several jobs, best match first
     resume-file.ts         Reads a PDF, Word or text file
     docx.ts                Turns a Word file into text, bullets included
     embedder.ts            Talks to the in-browser model's worker
@@ -113,11 +115,11 @@ src/
     embed.worker.ts        Runs the embedding model off the main thread
 ```
 
-The core logic in `src/lib` has unit tests next to it (`*.test.ts`). They cover the scoring with a stand-in embedding model, PDF line reassembly, reading Word files, the rate limiter, and the Groq client's error handling with a mocked `fetch`.
+The core logic in `src/lib` has unit tests next to it (`*.test.ts`). They cover the scoring and job ranking with a stand-in embedding model, PDF line reassembly, reading Word files, the rate limiter, and the Groq client's error handling with a mocked `fetch`.
 
 ## Trade-offs and next steps
 
 - **The rate limit lives in server memory.** On serverless hosting each instance counts separately, and a cold start resets the count. That's fine for a free demo, because Groq's own 429 is handled too. A real product would keep the counts in Redis.
 - **The skill dictionary is hand-made.** It is predictable and easy to test, but it only knows the skills it lists. Next step: let users add their own.
 - **PDF layouts vary.** Multi-column résumés can come out in a mixed-up order. The extracted text is shown so the user can fix it before analysing.
-- **Ideas:** compare one résumé against several jobs, export a report as PDF, and highlight matched words in the résumé.
+- **Ideas:** export a report as PDF, and highlight matched words in the résumé.

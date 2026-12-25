@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SAMPLE_JOB, SAMPLE_RESUME } from "./sample";
-import { extractBullets, extractRequirements, splitIntoChunks, splitSentences, toParagraphs } from "./text";
+import { extractBullets, extractRequirements, jobTitle, splitIntoChunks, splitSentences, toParagraphs } from "./text";
 
 describe("toParagraphs", () => {
   it("joins a bullet that wrapped onto a second line", () => {
@@ -75,6 +75,26 @@ describe("extractRequirements", () => {
     expect(extractRequirements("We need someone who has shipped React apps to production.")).toEqual([
       "We need someone who has shipped React apps to production.",
     ]);
+  });
+});
+
+describe("jobTitle", () => {
+  it("is the first line of the post", () => {
+    expect(jobTitle(SAMPLE_JOB)).toBe("Frontend Engineer (React) — Northwind Health (fictional)");
+  });
+
+  it("skips headings and labels that job sites add", () => {
+    expect(jobTitle("About the job\n\nJob title: Senior React Developer\nWe build maps.")).toBe("Senior React Developer");
+  });
+
+  it("shortens a post that opens with a long sentence", () => {
+    const title = jobTitle(`We are looking for ${"a very experienced ".repeat(10)}developer`);
+    expect(title).toHaveLength(80);
+    expect(title).toMatch(/^We are looking for .*…$/);
+  });
+
+  it("is null when the post has nothing but headings", () => {
+    expect(jobTitle("\nJob description:\n")).toBeNull();
   });
 });
 

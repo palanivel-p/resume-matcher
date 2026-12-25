@@ -1,6 +1,7 @@
 import type { MatchResult } from "@/lib/match";
 
-function tone(score: number) {
+/** Colours for a score, from green for a strong match to red for a weak one. */
+export function tone(score: number) {
   if (score >= 75) return { ring: "stroke-emerald-500", text: "text-emerald-700 dark:text-emerald-400", bar: "bg-emerald-500" };
   if (score >= 55) return { ring: "stroke-lime-500", text: "text-lime-700 dark:text-lime-400", bar: "bg-lime-500" };
   if (score >= 35) return { ring: "stroke-amber-500", text: "text-amber-700 dark:text-amber-400", bar: "bg-amber-500" };
@@ -49,7 +50,7 @@ function SubScore({ label, value, detail }: { label: string; value: number | nul
   );
 }
 
-export function ScoreSummary({ result }: { result: MatchResult }) {
+export function ScoreSummary({ result, jobTitle }: { result: MatchResult; jobTitle?: string }) {
   const skillCount = result.matchedSkills.length + result.missingSkills.length;
   const strong = result.requirements.filter((r) => r.status === "strong").length;
   return (
@@ -57,6 +58,7 @@ export function ScoreSummary({ result }: { result: MatchResult }) {
       <ScoreRing score={result.score} />
       <div className="flex-1 space-y-4">
         <div>
+          {jobTitle && <p className="mb-1 text-sm font-medium text-zinc-600 dark:text-zinc-400">{jobTitle}</p>}
           <h2 id="score-heading" className={`text-2xl font-semibold ${tone(result.score).text}`}>
             {result.verdict}
           </h2>
