@@ -8,7 +8,7 @@
 
 *Results for the built-in sample résumé and job post.*
 
-Paste a job post and your résumé (or drop in a PDF) and get:
+Paste a job post and your résumé (or drop in a PDF or Word file) and get:
 
 - **A match score** that blends the skills the job names with how closely your experience matches each requirement.
 - **Missing skills**, from a dictionary of 120+ tools and skills.
@@ -21,7 +21,7 @@ It costs **$0** to run, and the résumé is analysed **on the user's own device*
 
 ```mermaid
 flowchart LR
-  PDF["Résumé PDF or text"] -->|"pdf.js, in the browser"| CV["Résumé text"]
+  FILE["Résumé PDF, Word file or text"] -->|"read in the browser"| CV["Résumé text"]
   JOB["Job post"] --> REQ["Requirement lines<br/>(About us, Benefits skipped)"]
   CV --> SK["Skill dictionary"]
   JOB --> SK
@@ -45,7 +45,7 @@ flowchart LR
 |---|---|
 | Hosting | Vercel's free plan |
 | Match analysis | Runs in the visitor's browser, so there is no server or API cost and no usage limit |
-| PDF reading | pdf.js, in the browser |
+| Reading PDF and Word files | pdf.js and fflate, in the browser |
 | AI rewrites | Groq's free plan, with no credit card on the account |
 
 The free AI plan has a daily request limit, so the route handler enforces its own limit: 5 rewrites per visitor and 80 for the whole site each day, below Groq's quota. When the quota runs out, only the rewrite feature pauses and everything else keeps working.
@@ -58,7 +58,7 @@ The free AI plan has a daily request limit, so the route handler enforces its ow
 
 ## Tech stack
 
-Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · Transformers.js · pdf.js · zod · Groq API · Vitest · GitHub Actions
+Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · Transformers.js · pdf.js · fflate · zod · Groq API · Vitest · GitHub Actions
 
 ## Run it locally
 
@@ -102,6 +102,8 @@ src/
     skills.ts              Skill dictionary and matcher
     text.ts                Turns résumé and job text into sentences, bullets and requirements
     match.ts               Scoring
+    resume-file.ts         Reads a PDF, Word or text file
+    docx.ts                Turns a Word file into text, bullets included
     embedder.ts            Talks to the in-browser model's worker
     rewrite.ts             Request and response rules, prompt, output parsing
     groq.ts                Groq client (server only)
@@ -110,7 +112,7 @@ src/
     embed.worker.ts        Runs the embedding model off the main thread
 ```
 
-The core logic in `src/lib` has unit tests next to it (`*.test.ts`). They cover the scoring with a stand-in embedding model, PDF line reassembly, the rate limiter, and the Groq client's error handling with a mocked `fetch`.
+The core logic in `src/lib` has unit tests next to it (`*.test.ts`). They cover the scoring with a stand-in embedding model, PDF line reassembly, reading Word files, the rate limiter, and the Groq client's error handling with a mocked `fetch`.
 
 ## Trade-offs and next steps
 

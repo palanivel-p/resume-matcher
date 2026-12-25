@@ -3,7 +3,7 @@
 import { useId, useRef, useState, type DragEvent } from "react";
 import { embedInBrowser, type EmbedProgress } from "@/lib/embedder";
 import { analyzeMatch, MatchInputError, type MatchResult } from "@/lib/match";
-import { readPdfText } from "@/lib/pdf";
+import { readResumeFile, RESUME_FILE_TYPES } from "@/lib/resume-file";
 import { SAMPLE_JOB, SAMPLE_RESUME } from "@/lib/sample";
 import { extractBullets } from "@/lib/text";
 import { RequirementsPanel } from "./RequirementsPanel";
@@ -54,14 +54,7 @@ export function ResumeMatcher() {
   async function loadFile(file: File) {
     setStatus({ kind: "reading-file" });
     try {
-      const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
-      const isText = file.type === "text/plain" || file.name.toLowerCase().endsWith(".txt");
-      if (!isPdf && !isText) {
-        // Drag and drop ignores the file input's `accept`, so Word files and images can get here.
-        throw new Error("Only PDF and .txt files can be read. Save your résumé as a PDF, or paste the text instead.");
-      }
-      const text = isPdf ? await readPdfText(file) : await file.text();
-      setResume(text);
+      setResume(await readResumeFile(file));
       setFileName(file.name);
       setStatus({ kind: "idle" });
     } catch (error) {
@@ -131,12 +124,12 @@ export function ResumeMatcher() {
               Your résumé
             </label>
             <button type="button" className="btn-secondary" onClick={() => fileInput.current?.click()} disabled={busy}>
-              {status.kind === "reading-file" ? "Reading…" : "Upload PDF"}
+              {status.kind === "reading-file" ? "Reading…" : "Upload PDF or Word"}
             </button>
             <input
               ref={fileInput}
               type="file"
-              accept="application/pdf,.pdf,text/plain,.txt"
+              accept={RESUME_FILE_TYPES}
               className="hidden"
               onChange={(event) => {
                 const file = event.target.files?.[0];
@@ -149,12 +142,12 @@ export function ResumeMatcher() {
             id={resumeId}
             value={resume}
             onChange={(event) => setResume(event.target.value)}
-            placeholder="Paste your résumé here, or drop a PDF onto this box."
+            placeholder="Paste your résumé here, or drop a PDF or Word file onto this box."
             className="field min-h-72 flex-1"
             spellCheck={false}
           />
           <p className="mt-2 text-xs text-zinc-500">
-            {fileName ? `Read from ${fileName}. Check the text and fix anything the PDF mangled. ` : ""}
+            {fileName ? `Read from ${fileName}. Check the text and fix anything that came out wrong. ` : ""}
             Read in your browser, never uploaded.
           </p>
         </div>

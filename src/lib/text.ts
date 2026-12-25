@@ -10,7 +10,7 @@ export interface Paragraph {
 }
 
 // Symbol markers may touch the text ("•Built ..."); dashes, stars and numbers need a space after them.
-const BULLET_RE = /^\s*(?:[•●▪◦‣∙·○■□➢►✓✔]\s*|[-–—*]\s+|\d{1,2}[.)]\s+)/;
+export const BULLET_RE = /^\s*(?:[•●▪◦‣∙·○■□➢►✓✔]\s*|[-–—*]\s+|\d{1,2}[.)]\s+)/;
 const ENDS_SENTENCE = /[.!?:]$/;
 const ENDS_WITH_CONNECTOR = /(?:[,;&/–-]|\b(?:and|or|with|to|of|for|in|on|the|a|an|using|by|across|including))$/i;
 const STARTS_LIKE_CONTINUATION = /^[a-z0-9(%$&]/;
