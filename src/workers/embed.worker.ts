@@ -14,6 +14,7 @@ export interface EmbedRequest {
 }
 
 export type EmbedWorkerMessage =
+  | { type: "ready" }
   | { type: "download"; percent: number }
   | { type: "progress"; id: number; done: number; total: number }
   | { type: "result"; id: number; vectors: number[][] }
@@ -51,3 +52,5 @@ self.addEventListener("message", async (event: MessageEvent<EmbedRequest>) => {
     post({ type: "error", id, message: error instanceof Error ? error.message : String(error) });
   }
 });
+
+post({ type: "ready" }); // tells the page that all of this code has arrived

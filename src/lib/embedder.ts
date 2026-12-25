@@ -5,59 +5,73 @@ export type EmbedProgress =
   | { stage: "embed"; done: number; total: number };
 
 interface PendingRequest {
+  request: EmbedRequest;
   resolve: (vectors: number[][]) => void;
   reject: (error: Error) => void;
   onProgress?: (progress: EmbedProgress) => void;
 }
 
+/** How long the worker's code may take to arrive. A connection that has gone quiet never reports an error. */
+const START_LIMIT_MS = 15_000;
+
 let worker: Worker | null = null;
 let nextId = 1;
 const pending = new Map<number, PendingRequest>();
 
-function failAll(message: string) {
-  for (const request of pending.values()) request.reject(new Error(message));
-  pending.clear();
+function handleMessage(message: EmbedWorkerMessage) {
+  if (message.type === "ready") return;
+  if (message.type === "download") {
+    for (const request of pending.values()) request.onProgress?.({ stage: "download", percent: message.percent });
+    return;
+  }
+  const request = pending.get(message.id);
+  if (!request) return;
+  if (message.type === "progress") {
+    request.onProgress?.({ stage: "embed", done: message.done, total: message.total });
+  } else if (message.type === "result") {
+    pending.delete(message.id);
+    request.resolve(message.vectors);
+  } else {
+    pending.delete(message.id);
+    request.reject(new Error(`The in-browser AI model failed: ${message.message}`));
+  }
 }
 
-function getWorker(): Worker {
-  if (worker) return worker;
+function startWorker(attempt = 1): Worker {
+  const current = new Worker(new URL("../workers/embed.worker.ts", import.meta.url), { type: "module" });
+  let ready = false;
 
-  worker = new Worker(new URL("../workers/embed.worker.ts", import.meta.url), { type: "module" });
-
-  worker.addEventListener("message", (event: MessageEvent<EmbedWorkerMessage>) => {
-    const message = event.data;
-    if (message.type === "download") {
-      for (const request of pending.values()) request.onProgress?.({ stage: "download", percent: message.percent });
+  const onFailure = () => {
+    clearTimeout(timer);
+    current.terminate();
+    if (!ready && attempt === 1) {
+      // Its code didn't arrive. That's usually a hiccup in the connection, so load it once more.
+      worker = startWorker(2);
+      for (const { request } of pending.values()) worker.postMessage(request);
       return;
     }
-    const request = pending.get(message.id);
-    if (!request) return;
-    if (message.type === "progress") {
-      request.onProgress?.({ stage: "embed", done: message.done, total: message.total });
-    } else if (message.type === "result") {
-      pending.delete(message.id);
-      request.resolve(message.vectors);
-    } else {
-      pending.delete(message.id);
-      request.reject(new Error(`The in-browser AI model failed: ${message.message}`));
-    }
-  });
-
-  worker.addEventListener("error", () => {
-    failAll("The in-browser AI model couldn't start. Check your connection and try again.");
-    worker?.terminate();
     worker = null;
-  });
+    for (const { reject } of pending.values()) reject(new Error("The in-browser AI model couldn't run"));
+    pending.clear();
+  };
+  const timer = setTimeout(onFailure, START_LIMIT_MS);
 
-  return worker;
+  current.addEventListener("error", onFailure);
+  current.addEventListener("message", (event: MessageEvent<EmbedWorkerMessage>) => {
+    ready = true;
+    clearTimeout(timer);
+    handleMessage(event.data);
+  });
+  return current;
 }
 
 /** Embed texts with the in-browser model. The first call downloads the model (~23 MB, cached afterwards). */
 export function embedInBrowser(texts: string[], onProgress?: (progress: EmbedProgress) => void): Promise<number[][]> {
   const id = nextId++;
   return new Promise((resolve, reject) => {
-    pending.set(id, { resolve, reject, onProgress });
     const request: EmbedRequest = { id, texts };
-    getWorker().postMessage(request);
+    pending.set(id, { request, resolve, reject, onProgress });
+    worker ??= startWorker();
+    worker.postMessage(request);
   });
 }

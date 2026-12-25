@@ -102,7 +102,7 @@ export function ResumeMatcher() {
       const message =
         error instanceof MatchInputError
           ? error.message
-          : `The analysis failed${error instanceof Error ? ` (${error.message})` : ""}. Reload the page and try again.`;
+          : `The analysis failed${error instanceof Error ? ` (${error.message})` : ""}. Check your connection, then reload the page and try again.`;
       setStatus({ kind: "error", message });
     }
   }
