@@ -11,8 +11,11 @@ interface PendingRequest {
   onProgress?: (progress: EmbedProgress) => void;
 }
 
-/** How long the worker's code may take to arrive. A connection that has gone quiet never reports an error. */
-const START_LIMIT_MS = 15_000;
+/**
+ * How long the worker's code may take to arrive, for the first and the second try. A connection that
+ * has gone quiet reports nothing, and the browser can need 20 seconds to replace it.
+ */
+const START_LIMITS_MS = [15_000, 30_000];
 
 let worker: Worker | null = null;
 let nextId = 1;
@@ -37,16 +40,16 @@ function handleMessage(message: EmbedWorkerMessage) {
   }
 }
 
-function startWorker(attempt = 1): Worker {
+function startWorker(attempt = 0): Worker {
   const current = new Worker(new URL("../workers/embed.worker.ts", import.meta.url), { type: "module" });
   let ready = false;
 
   const onFailure = () => {
     clearTimeout(timer);
     current.terminate();
-    if (!ready && attempt === 1) {
+    if (!ready && attempt + 1 < START_LIMITS_MS.length) {
       // Its code didn't arrive. That's usually a hiccup in the connection, so load it once more.
-      worker = startWorker(2);
+      worker = startWorker(attempt + 1);
       for (const { request } of pending.values()) worker.postMessage(request);
       return;
     }
@@ -54,7 +57,7 @@ function startWorker(attempt = 1): Worker {
     for (const { reject } of pending.values()) reject(new Error("The in-browser AI model couldn't run"));
     pending.clear();
   };
-  const timer = setTimeout(onFailure, START_LIMIT_MS);
+  const timer = setTimeout(onFailure, START_LIMITS_MS[attempt]);
 
   current.addEventListener("error", onFailure);
   current.addEventListener("message", (event: MessageEvent<EmbedWorkerMessage>) => {
@@ -63,6 +66,11 @@ function startWorker(attempt = 1): Worker {
     handleMessage(event.data);
   });
   return current;
+}
+
+/** Load the worker's code ahead of time, so an analysis doesn't have to wait for it. The model itself still loads on first use. */
+export function prepareEmbedder(): void {
+  worker ??= startWorker();
 }
 
 /** Embed texts with the in-browser model. The first call downloads the model (~23 MB, cached afterwards). */

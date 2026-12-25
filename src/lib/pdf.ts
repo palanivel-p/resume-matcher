@@ -1,12 +1,19 @@
 import { textItemsToString } from "./pdf-text";
 
+const loadPdfJs = () => import("pdfjs-dist");
+
+/** Start fetching pdf.js while the visitor is still choosing a file, so a PDF opens sooner. */
+export function prepareForPdf(): void {
+  loadPdfJs().catch(() => {}); // reading the file will report the problem
+}
+
 /**
  * Read the text of a PDF entirely in the browser. The file is never uploaded.
- * pdf.js is loaded on demand so it only costs bandwidth when someone picks a PDF.
+ * pdf.js is loaded on demand so it only costs bandwidth when someone uploads a file.
  * Its worker is copied into /public by `scripts/copy-pdf-worker.mjs` on install.
  */
 export async function readPdfText(file: File): Promise<string> {
-  const pdfjs = await import("pdfjs-dist");
+  const pdfjs = await loadPdfJs();
   pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
 
   const loadingTask = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) });

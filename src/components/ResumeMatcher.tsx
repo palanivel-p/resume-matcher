@@ -1,9 +1,10 @@
 "use client";
 
-import { Activity, useId, useRef, useState, type DragEvent } from "react";
+import { Activity, useEffect, useId, useRef, useState, type DragEvent } from "react";
 import { rankJobs, type RankedJob } from "@/lib/compare";
-import { embedInBrowser, type EmbedProgress } from "@/lib/embedder";
+import { embedInBrowser, prepareEmbedder, type EmbedProgress } from "@/lib/embedder";
 import { MatchInputError } from "@/lib/match";
+import { prepareForPdf } from "@/lib/pdf";
 import { readResumeFile, RESUME_FILE_TYPES } from "@/lib/resume-file";
 import { SAMPLE_JOBS, SAMPLE_RESUME } from "@/lib/sample";
 import { extractBullets } from "@/lib/text";
@@ -66,6 +67,13 @@ export function ResumeMatcher() {
   const shortJob = jobs.findIndex((job) => job.trim() && !isLongEnough(job));
   const busy = status.kind === "reading-file" || status.kind === "analyzing";
   const canAnalyze = !busy && isLongEnough(resume) && filledJobs.length > 0 && shortJob < 0;
+
+  useEffect(() => prepareEmbedder(), []);
+
+  function pickFile() {
+    prepareForPdf();
+    fileInput.current?.click();
+  }
 
   async function loadFile(file: File) {
     setStatus({ kind: "reading-file" });
@@ -142,7 +150,7 @@ export function ResumeMatcher() {
             <label htmlFor={resumeId} className="text-lg font-semibold">
               Your résumé
             </label>
-            <button type="button" className="btn-secondary" onClick={() => fileInput.current?.click()} disabled={busy}>
+            <button type="button" className="btn-secondary" onClick={pickFile} disabled={busy}>
               {status.kind === "reading-file" ? "Reading…" : "Upload PDF or Word"}
             </button>
             <input

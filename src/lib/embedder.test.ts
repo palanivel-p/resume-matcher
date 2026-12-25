@@ -26,12 +26,13 @@ class FakeWorker extends EventTarget {
 }
 
 let embedInBrowser: typeof import("./embedder").embedInBrowser;
+let prepareEmbedder: typeof import("./embedder").prepareEmbedder;
 
 beforeEach(async () => {
   FakeWorker.started = [];
   vi.stubGlobal("Worker", FakeWorker);
   vi.resetModules(); // the module holds on to its worker, so every test needs a fresh one
-  ({ embedInBrowser } = await import("./embedder"));
+  ({ embedInBrowser, prepareEmbedder } = await import("./embedder"));
   vi.useFakeTimers();
 });
 
@@ -74,12 +75,20 @@ describe("embedInBrowser", () => {
   it("gives up after the second try, and starts fresh when asked again", async () => {
     const result = embedInBrowser(["a"]);
     FakeWorker.started[0].fail();
-    vi.advanceTimersByTime(15_000);
+    vi.advanceTimersByTime(30_000);
     await expect(result).rejects.toThrow("couldn't run");
     expect(FakeWorker.started).toHaveLength(2);
 
     void embedInBrowser(["a"]);
     expect(FakeWorker.started).toHaveLength(3);
+  });
+
+  it("uses the worker that was started ahead of time", () => {
+    prepareEmbedder();
+    prepareEmbedder();
+    void embedInBrowser(["a"]);
+    expect(FakeWorker.started).toHaveLength(1);
+    expect(FakeWorker.started[0].received).toEqual([{ id: 1, texts: ["a"] }]);
   });
 
   it("doesn't restart a worker that is busy with a slow model download", () => {
