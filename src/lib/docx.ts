@@ -1,3 +1,4 @@
+import { unzipSync } from "fflate";
 import { BULLET_RE } from "./text";
 
 // A .docx file is a zip. These two files inside it hold the text and the list styles.
@@ -6,10 +7,10 @@ const STYLES_XML = /^word\/styles\d*\.xml$/;
 
 /**
  * Read the text of a Word file (.docx) entirely in the browser. The file is never uploaded.
- * The unzip library is loaded on demand so it only costs bandwidth when someone picks a Word file.
+ * Unlike pdf.js, the unzip code comes with the page: it's only 10 KB, and fetching it once a
+ * file was picked could take 20 seconds when the connection had gone quiet.
  */
 export async function readDocxText(file: Blob): Promise<string> {
-  const { unzipSync } = await import("fflate");
   let files: Record<string, Uint8Array> = {};
   try {
     files = unzipSync(new Uint8Array(await file.arrayBuffer()), {
