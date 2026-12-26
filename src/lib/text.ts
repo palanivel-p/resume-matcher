@@ -122,7 +122,11 @@ function clipWords(s: string, maxWords: number): string {
   return words.length > maxWords ? words.slice(0, maxWords).join(" ") : s;
 }
 
-function collectChunks(paragraphs: Paragraph[], { minWords = 4, maxWords = 60, maxChunks = 150 }: ChunkOptions): string[] {
+/** The sentence-sized pieces of some paragraphs, without repeats. */
+export function collectChunks(
+  paragraphs: Paragraph[],
+  { minWords = 4, maxWords = 60, maxChunks = 150 }: ChunkOptions = {},
+): string[] {
   const seen = new Set<string>();
   const chunks: string[] = [];
   for (const { text } of paragraphs) {

@@ -14,7 +14,10 @@ Paste a job post and your résumé (or drop in a PDF or Word file) and get:
 - **Job comparison**: add up to five job posts to see which one fits best, and which missing skills come up most.
 - **Missing skills**, from a dictionary of 120+ tools and skills.
 - **Evidence for each requirement**: the sentence on your résumé that comes closest in meaning, or a clear "gap".
+- **Your résumé, marked up for the job**: the skills it asks for are highlighted, and each line shows which requirement it supports, or that nothing in the job matches it.
 - **AI bullet rewrites** (optional): pick up to five bullets and get them reworded in the job's language. Any skill or number the AI adds or leaves out is pointed out.
+
+![The sample résumé marked up for the best job: skills such as React, TypeScript, Jest and Figma are highlighted, and a note next to each line names the requirement it comes closest to](docs/resume-view.png)
 
 It costs **$0** to run, and the résumé is analysed **on the user's own device**.
 
@@ -29,6 +32,7 @@ flowchart LR
   CV --> EMB["all-MiniLM-L6-v2 embeddings<br/>Web Worker, in the browser"]
   REQ --> EMB
   EMB --> EV["Closest résumé sentence<br/>per requirement"]
+  EMB --> LINES["Closest requirement<br/>per résumé line"]
   SK --> SCORE["Match score"]
   EV --> SCORE
   CV -. "selected bullets only" .-> API["/api/rewrite<br/>rate-limited"]
@@ -36,7 +40,7 @@ flowchart LR
 ```
 
 1. **Skills check (rule-based).** Each skill has spellings and word-boundary rules, so `Node.js`, `C#` and `CI/CD` are found, but "Java" isn't found inside "JavaScript", and "react quickly" doesn't count as React.
-2. **Meaning match (AI, in the browser).** [Transformers.js](https://github.com/huggingface/transformers.js) runs a 23 MB sentence-embedding model in a Web Worker. Each job requirement is compared with every résumé sentence by cosine similarity. The thresholds for strong, partial and gap were tuned on real résumés against real and deliberately unrelated job posts.
+2. **Meaning match (AI, in the browser).** [Transformers.js](https://github.com/huggingface/transformers.js) runs a 23 MB sentence-embedding model in a Web Worker. Each job requirement is compared with every résumé sentence by cosine similarity. The thresholds for strong, partial and gap were tuned on real résumés against real and deliberately unrelated job posts. Read from the résumé's side, the same comparison gives the line-by-line view. There, a line is only called "No match" when nothing in the job comes near it; unclear lines are left unmarked.
 3. **Score.** 60% comes from skills the job names and 40% from requirement coverage. When the job names no known skills, coverage is used alone. With several jobs, each one is scored on its own and the best match is listed first.
 4. **Rewrite (AI, on the server).** The browser sends only the chosen bullets, the requirement lines and the missing skills to a Next.js route handler. That handler calls Groq with a strict JSON schema, so the answer always has the expected shape, and it validates the answer again with zod. The page then compares the skills and numbers in each rewrite with the original, because the model sometimes drops one.
 
@@ -103,6 +107,7 @@ src/
     skills.ts              Skill dictionary and matcher
     text.ts                Turns résumé and job text into sentences, bullets and requirements
     match.ts               Scoring
+    markup.ts              Marks up the résumé for one job, line by line
     compare.ts             Ranks several jobs, best match first
     resume-file.ts         Reads a PDF, Word or text file
     docx.ts                Turns a Word file into text, bullets included
@@ -115,11 +120,12 @@ src/
     embed.worker.ts        Runs the embedding model off the main thread
 ```
 
-The core logic in `src/lib` has unit tests next to it (`*.test.ts`). They cover the scoring and job ranking with a stand-in embedding model, PDF line reassembly, reading Word files, the rate limiter, and the Groq client's error handling with a mocked `fetch`.
+The core logic in `src/lib` has unit tests next to it (`*.test.ts`). They cover the scoring, job ranking and résumé mark-up with a stand-in embedding model, PDF line reassembly, reading Word files, the rate limiter, and the Groq client's error handling with a mocked `fetch`.
 
 ## Trade-offs and next steps
 
 - **The rate limit lives in server memory.** On serverless hosting each instance counts separately, and a cold start resets the count. That's fine for a free demo, because Groq's own 429 is handled too. A real product would keep the counts in Redis.
 - **The skill dictionary is hand-made.** It is predictable and easy to test, but it only knows the skills it lists. Next step: let users add their own.
+- **The AI model is small.** It runs on an ordinary laptop or phone, but it sometimes misjudges a line. That's why every result shows the sentence behind it.
 - **PDF layouts vary.** Multi-column résumés can come out in a mixed-up order. The extracted text is shown so the user can fix it before analysing.
-- **Ideas:** export a report as PDF, and highlight matched words in the résumé.
+- **Idea:** export a report as PDF.

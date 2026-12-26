@@ -9,7 +9,7 @@ const STEPS = [
   },
   {
     title: "Meaning match, in your browser",
-    body: "A small AI model (all-MiniLM-L6-v2) runs on your device and finds the résumé sentence closest in meaning to each requirement.",
+    body: "A small AI model (all-MiniLM-L6-v2) runs on your device and compares every line of your résumé with every requirement, by meaning and not just by matching words.",
   },
   {
     title: "Optional AI rewrite",
@@ -26,9 +26,9 @@ export default function Home() {
           How well does your résumé match the job?
         </h1>
         <p className="mt-3 text-pretty text-zinc-600 dark:text-zinc-400">
-          Paste a job post and your résumé. You get a match score, the skills you&apos;re missing, and the closest
-          evidence on your résumé for every requirement. Add more jobs to see which one fits best. Your résumé is read
-          and analysed on your own device.
+          Paste a job post and your résumé. You get a match score, the skills you&apos;re missing, the closest evidence
+          for every requirement, and your résumé marked up line by line. Add more jobs to see which one fits best. Your
+          résumé is read and analysed on your own device.
         </p>
       </header>
 

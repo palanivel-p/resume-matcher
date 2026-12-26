@@ -171,18 +171,47 @@ interface CompiledSkill {
   patterns: RegExp[];
 }
 
+/** Matches any of the spellings. The longest goes first, so "Tailwind CSS" is found as a whole and not just "Tailwind". */
+const anyOf = (spellings: string[]) =>
+  [...spellings]
+    .sort((a, b) => b.length - a.length)
+    .map(spellingPattern)
+    .join("|");
+
 const COMPILED: CompiledSkill[] = SKILLS.map((skill) => {
   const patterns: RegExp[] = [];
-  if (skill.aliases?.length) {
-    patterns.push(new RegExp(skill.aliases.map(spellingPattern).join("|"), "i"));
-  }
-  if (skill.exactCase?.length) {
-    patterns.push(new RegExp(skill.exactCase.map(spellingPattern).join("|")));
-  }
+  if (skill.aliases?.length) patterns.push(new RegExp(anyOf(skill.aliases), "i"));
+  if (skill.exactCase?.length) patterns.push(new RegExp(anyOf(skill.exactCase)));
   return { name: skill.name, patterns };
 });
 
 /** Return the canonical names of every known skill mentioned in `text`, in dictionary order. */
 export function findSkills(text: string): string[] {
   return COMPILED.filter(({ patterns }) => patterns.some((p) => p.test(text))).map(({ name }) => name);
+}
+
+/** A piece of a text, as in `text.slice(start, end)`. */
+export interface TextRange {
+  start: number;
+  end: number;
+}
+
+/**
+ * Every place where `text` mentions one of the named skills, in reading order.
+ * Mentions that overlap, like React inside "React Native", come back as one.
+ */
+export function locateSkills(text: string, names: string[]): TextRange[] {
+  const mentions = COMPILED.filter(({ name }) => names.includes(name))
+    .flatMap(({ patterns }) => patterns)
+    .flatMap((pattern) => [...text.matchAll(new RegExp(pattern, `${pattern.flags}g`))])
+    .map((match) => ({ start: match.index, end: match.index + match[0].length }))
+    .sort((a, b) => a.start - b.start);
+
+  const merged: TextRange[] = [];
+  for (const mention of mentions) {
+    const last = merged.at(-1);
+    if (last && mention.start < last.end) last.end = Math.max(last.end, mention.end);
+    else merged.push(mention);
+  }
+  return merged;
 }

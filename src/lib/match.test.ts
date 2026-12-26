@@ -42,6 +42,16 @@ describe("analyzeMatch", () => {
     expect(result.requirements[1].status).toBe("gap");
   });
 
+  it("says what each résumé sentence does for the job", async () => {
+    const { sentences } = await analyzeMatch(resume, job, fakeEmbed);
+
+    expect(sentences.map(({ sentence, status }) => ({ sentence, status }))).toEqual([
+      { sentence: "Design responsive dashboards with charts", status: "strong" },
+      { sentence: "Teach yoga classes on weekends", status: "gap" },
+    ]);
+    expect(sentences[0].requirement).toBe("Design responsive dashboards with charts");
+  });
+
   it("blends the skill score and the sentence coverage into one score", async () => {
     const result = await analyzeMatch(resume, job, fakeEmbed);
 

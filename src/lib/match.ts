@@ -15,6 +15,16 @@ export interface RequirementResult {
   evidence: string | null;
 }
 
+/** The same comparison from the résumé's side. */
+export interface SentenceResult {
+  sentence: string;
+  /** Cosine similarity to the closest requirement (-1 to 1). */
+  similarity: number;
+  status: CoverageStatus;
+  /** The requirement that comes closest to this sentence. */
+  requirement: string | null;
+}
+
 export interface MatchResult {
   /** Overall match, 0–100. */
   score: number;
@@ -28,6 +38,8 @@ export interface MatchResult {
   /** Skills on the résumé that the job doesn't ask for. */
   extraSkills: string[];
   requirements: RequirementResult[];
+  /** What each résumé sentence does for this job. */
+  sentences: SentenceResult[];
 }
 
 /**
@@ -38,6 +50,8 @@ export interface MatchResult {
 export const THRESHOLDS = {
   strong: 0.5,
   partial: 0.35,
+  /** Below this, two sentences have nothing to do with each other. From here up to "partial" it's hard to say. */
+  unrelated: 0.2,
   /** Similarity that counts as 0% coverage. */
   floor: 0.15,
   /** Similarity that counts as 100% coverage. */
@@ -46,6 +60,9 @@ export const THRESHOLDS = {
 
 /** Weight of the skill score in the overall score; the rest comes from sentence coverage. */
 const SKILL_WEIGHT = 0.6;
+
+/** How a résumé is cut into the sentences that get compared. */
+export const RESUME_CHUNKS = { minWords: 3 };
 
 export class MatchInputError extends Error {}
 
@@ -60,6 +77,16 @@ export function cosineSimilarity(a: number[], b: number[]): number {
   }
   if (normA === 0 || normB === 0) return 0;
   return dot / (Math.sqrt(normA) * Math.sqrt(normB));
+}
+
+/** The candidate most similar to `vector`. The index is -1 when there is none. */
+function closest(vector: number[], candidates: number[][]): { index: number; similarity: number } {
+  let best = { index: -1, similarity: -1 };
+  candidates.forEach((candidate, index) => {
+    const similarity = cosineSimilarity(vector, candidate);
+    if (similarity > best.similarity) best = { index, similarity };
+  });
+  return best;
 }
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
@@ -82,7 +109,7 @@ export async function analyzeMatch(resumeText: string, jobText: string, embed: E
   if (requirements.length === 0) {
     throw new MatchInputError("Couldn't find any requirements in the job description. Paste the full job post.");
   }
-  const resumeChunks = splitIntoChunks(resumeText, { minWords: 3 });
+  const resumeChunks = splitIntoChunks(resumeText, RESUME_CHUNKS);
   if (resumeChunks.length === 0) {
     throw new MatchInputError("Couldn't find any sentences in the résumé. Check that its text was read correctly.");
   }
@@ -92,21 +119,12 @@ export async function analyzeMatch(resumeText: string, jobText: string, embed: E
   const resumeVectors = vectors.slice(requirements.length);
 
   const requirementResults: RequirementResult[] = requirements.map((requirement, i) => {
-    let best = -1;
-    let bestIndex = -1;
-    resumeVectors.forEach((vector, j) => {
-      const similarity = cosineSimilarity(requirementVectors[i], vector);
-      if (similarity > best) {
-        best = similarity;
-        bestIndex = j;
-      }
-    });
-    return {
-      requirement,
-      similarity: best,
-      status: statusFor(best),
-      evidence: bestIndex >= 0 ? resumeChunks[bestIndex] : null,
-    };
+    const { index, similarity } = closest(requirementVectors[i], resumeVectors);
+    return { requirement, similarity, status: statusFor(similarity), evidence: resumeChunks[index] ?? null };
+  });
+  const sentenceResults: SentenceResult[] = resumeChunks.map((sentence, i) => {
+    const { index, similarity } = closest(resumeVectors[i], requirementVectors);
+    return { sentence, similarity, status: statusFor(similarity), requirement: requirements[index] ?? null };
   });
 
   const coverage =
@@ -135,5 +153,6 @@ export async function analyzeMatch(resumeText: string, jobText: string, embed: E
     missingSkills,
     extraSkills,
     requirements: requirementResults,
+    sentences: sentenceResults,
   };
 }

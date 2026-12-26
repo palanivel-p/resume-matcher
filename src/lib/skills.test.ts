@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findSkills } from "./skills";
+import { findSkills, locateSkills } from "./skills";
 
 describe("findSkills", () => {
   it("finds skills whose names contain punctuation", () => {
@@ -32,5 +32,28 @@ describe("findSkills", () => {
 
   it("returns each skill once, under its display name", () => {
     expect(findSkills("React, react.js and ReactJS")).toEqual(["React"]);
+  });
+});
+
+describe("locateSkills", () => {
+  const found = (text: string, names: string[]) => locateSkills(text, names).map(({ start, end }) => text.slice(start, end));
+
+  it("finds every mention, in reading order and with its whole spelling", () => {
+    expect(found("Tailwind CSS on React.js, REST APIs, more react.js", ["React", "Tailwind CSS", "REST APIs"])).toEqual([
+      "Tailwind CSS",
+      "React.js",
+      "REST APIs",
+      "react.js",
+    ]);
+  });
+
+  it("only looks for the skills it is given", () => {
+    expect(found("GitHub Actions, React and CSS", ["React"])).toEqual(["React"]);
+    expect(found("GitHub Actions, React and CSS", [])).toEqual([]);
+  });
+
+  it("joins mentions that overlap", () => {
+    expect(found("Apps in React Native", ["React", "React Native"])).toEqual(["React Native"]);
+    expect(found("Styled with Tailwind CSS", ["CSS", "Tailwind CSS"])).toEqual(["Tailwind CSS"]);
   });
 });

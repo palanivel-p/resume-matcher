@@ -11,6 +11,7 @@ import { extractBullets } from "@/lib/text";
 import { JobRanking } from "./JobRanking";
 import { JobsCard } from "./JobsCard";
 import { RequirementsPanel } from "./RequirementsPanel";
+import { ResumePanel } from "./ResumePanel";
 import { RewritePanel } from "./RewritePanel";
 import { ScoreSummary } from "./ScoreSummary";
 import { SkillsPanel } from "./SkillsPanel";
@@ -33,6 +34,8 @@ type Status =
 
 interface Analysis {
   id: number;
+  /** The résumé these results are for. The box may have been edited since. */
+  resume: string;
   /** Best match first. */
   jobs: RankedJob[];
   /** Index of the job whose details are on screen. */
@@ -102,7 +105,13 @@ export function ResumeMatcher() {
       const ranked = await rankJobs(resume, filledJobs, (texts, job) =>
         embedInBrowser(texts, (model) => setStatus({ kind: "analyzing", progress: { job, jobCount, model } })),
       );
-      setAnalysis((previous) => ({ id: (previous?.id ?? 0) + 1, jobs: ranked, shown: 0, bullets: extractBullets(resume) }));
+      setAnalysis((previous) => ({
+        id: (previous?.id ?? 0) + 1,
+        resume,
+        jobs: ranked,
+        shown: 0,
+        bullets: extractBullets(resume),
+      }));
       setStatus({ kind: "idle" });
       requestAnimationFrame(() => results.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
     } catch (error) {
@@ -241,6 +250,7 @@ export function ResumeMatcher() {
             </div>
           </div>
           <RequirementsPanel key={`req-${analysis.id}`} result={shownJob.match} />
+          <ResumePanel resume={analysis.resume} result={shownJob.match} />
           {/* Each job keeps its own panel, so looking at another job doesn't throw away finished rewrites. */}
           <div>
             {analysis.jobs.map((job) => (
