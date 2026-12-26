@@ -3,10 +3,18 @@
  * The model (~23 MB, quantised) downloads from the Hugging Face Hub on first use
  * and is then cached by the browser. Nothing the user types leaves the device.
  */
-import { pipeline, type FeatureExtractionPipeline, type ProgressInfo } from "@huggingface/transformers";
+import { env, pipeline, type FeatureExtractionPipeline, type ProgressInfo } from "@huggingface/transformers";
 
 const MODEL_ID = "Xenova/all-MiniLM-L6-v2";
 const BATCH_SIZE = 16;
+
+// The library's usual runtime can also work on a graphics card. This app only uses the processor, and
+// the plain runtime (which the library itself uses on older Safari) is half the size and starts faster.
+const runtime = env.backends.onnx.wasm?.wasmPaths;
+if (typeof runtime === "object") {
+  runtime.mjs = String(runtime.mjs).replace(".asyncify", "");
+  runtime.wasm = String(runtime.wasm).replace(".asyncify", "");
+}
 
 export interface EmbedRequest {
   id: number;
@@ -26,6 +34,7 @@ let extractor: Promise<FeatureExtractionPipeline> | null = null;
 
 function loadExtractor(): Promise<FeatureExtractionPipeline> {
   extractor ??= pipeline("feature-extraction", MODEL_ID, {
+    device: "wasm", // the processor
     dtype: "q8", // the 23 MB version; the full-size one is 90 MB and gives nearly the same scores
     progress_callback: (info: ProgressInfo) => {
       if (info.status === "progress_total") post({ type: "download", percent: info.progress });

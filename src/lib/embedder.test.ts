@@ -27,12 +27,13 @@ class FakeWorker extends EventTarget {
 
 let embedInBrowser: typeof import("./embedder").embedInBrowser;
 let prepareEmbedder: typeof import("./embedder").prepareEmbedder;
+let prepareModel: typeof import("./embedder").prepareModel;
 
 beforeEach(async () => {
   FakeWorker.started = [];
   vi.stubGlobal("Worker", FakeWorker);
   vi.resetModules(); // the module holds on to its worker, so every test needs a fresh one
-  ({ embedInBrowser, prepareEmbedder } = await import("./embedder"));
+  ({ embedInBrowser, prepareEmbedder, prepareModel } = await import("./embedder"));
   vi.useFakeTimers();
 });
 
@@ -109,5 +110,32 @@ describe("embedInBrowser", () => {
     FakeWorker.started[0].say({ type: "ready" });
     vi.advanceTimersByTime(10 * 60_000);
     expect(FakeWorker.started).toHaveLength(1);
+  });
+});
+
+describe("prepareModel", () => {
+  it("asks for the model once, however often it's called", () => {
+    prepareEmbedder();
+    prepareModel();
+    prepareModel();
+    expect(FakeWorker.started).toHaveLength(1);
+    expect(FakeWorker.started[0].received).toEqual([{ id: 1, texts: [] }]);
+  });
+
+  it("shows the download to an analysis that starts before the model has arrived", () => {
+    prepareModel();
+    const onProgress = vi.fn();
+    void embedInBrowser(["a"], onProgress);
+    FakeWorker.started[0].say({ type: "download", percent: 40 });
+    expect(onProgress).toHaveBeenCalledWith({ stage: "download", percent: 40 });
+  });
+
+  it("stays quiet when it fails, and tries again the next time", async () => {
+    prepareModel();
+    const [worker] = FakeWorker.started;
+    worker.say({ type: "error", id: 1, message: "offline" });
+    await vi.advanceTimersByTimeAsync(0);
+    prepareModel();
+    expect(worker.received).toHaveLength(2);
   });
 });

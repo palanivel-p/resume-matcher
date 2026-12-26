@@ -74,7 +74,21 @@ export function prepareEmbedder(): void {
   worker ??= startWorker();
 }
 
-/** Embed texts with the in-browser model. The first call downloads the model (~23 MB, cached afterwards). */
+let modelRequested = false;
+
+/**
+ * Download and start the model ahead of time, so an analysis doesn't have to wait for it. If that
+ * fails, nobody needs to know: the analysis tries again and has its own message.
+ */
+export function prepareModel(): void {
+  if (modelRequested) return;
+  modelRequested = true;
+  embedInBrowser([]).catch(() => {
+    modelRequested = false;
+  });
+}
+
+/** Embed texts with the in-browser model. The first call, even without texts, downloads the model (~23 MB, cached afterwards). */
 export function embedInBrowser(texts: string[], onProgress?: (progress: EmbedProgress) => void): Promise<number[][]> {
   const id = nextId++;
   return new Promise((resolve, reject) => {

@@ -2,7 +2,7 @@
 
 import { Activity, useEffect, useId, useRef, useState, type DragEvent } from "react";
 import { rankJobs, type RankedJob } from "@/lib/compare";
-import { embedInBrowser, prepareEmbedder, type EmbedProgress } from "@/lib/embedder";
+import { embedInBrowser, prepareEmbedder, prepareModel, type EmbedProgress } from "@/lib/embedder";
 import { MatchInputError } from "@/lib/match";
 import { prepareForPdf } from "@/lib/pdf";
 import { readResumeFile, RESUME_FILE_TYPES } from "@/lib/resume-file";
@@ -73,8 +73,15 @@ export function ResumeMatcher() {
 
   useEffect(() => prepareEmbedder(), []);
 
+  // The model is a big download, so it waits until someone has clearly come to use the page.
+  const hasText = isLongEnough(resume) || jobs.some(isLongEnough);
+  useEffect(() => {
+    if (hasText) prepareModel();
+  }, [hasText]);
+
   function pickFile() {
     prepareForPdf();
+    prepareModel();
     fileInput.current?.click();
   }
 
