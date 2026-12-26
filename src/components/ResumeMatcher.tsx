@@ -278,7 +278,12 @@ export function ResumeMatcher() {
               <SkillsPanel result={shownJob.match} />
             </div>
             <div className="lg:col-span-3 print:hidden">
-              <OwnSkills result={shownJob.match} skills={ownSkills ?? []} onChange={changeOwnSkills} />
+              <OwnSkills
+                jobText={shownJob.text}
+                result={shownJob.match}
+                skills={ownSkills ?? []}
+                onChange={changeOwnSkills}
+              />
             </div>
           </div>
           <RequirementsPanel key={`req-${analysis.id}`} result={shownJob.match} />

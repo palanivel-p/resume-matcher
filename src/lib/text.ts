@@ -170,7 +170,7 @@ function isSectionHeading(paragraph: Paragraph): boolean {
  * Sections like "About us" or "Benefits" are skipped. When the post uses bullets,
  * only the bullets are kept, since that is where requirements almost always live.
  */
-export function extractRequirements(jobText: string, maxRequirements = 40): string[] {
+export function extractRequirements(jobText: string, maxRequirements = 40, minWords = 3): string[] {
   const kept: Paragraph[] = [];
   let skipping = false;
 
@@ -185,7 +185,7 @@ export function extractRequirements(jobText: string, maxRequirements = 40): stri
 
   const bullets = kept.filter((p) => p.bullet);
   const source = bullets.length >= 4 ? bullets : kept;
-  return collectChunks(source, { minWords: 3, maxChunks: maxRequirements });
+  return collectChunks(source, { minWords, maxChunks: maxRequirements });
 }
 
 // Headings that job sites put above the title, and labels in front of it.

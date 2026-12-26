@@ -141,6 +141,7 @@ export const SKILLS: Skill[] = [
   { name: "Design patterns", aliases: ["design patterns"] },
   { name: "Web performance", aliases: ["web performance", "performance optimization", "core web vitals"] },
   { name: "SEO", aliases: ["seo"] },
+  { name: "A/B testing", aliases: ["a/b testing", "a/b tests", "a/b test"] },
   { name: "OAuth", aliases: ["oauth", "oauth2"] },
   { name: "JWT", aliases: ["jwt", "json web token", "json web tokens"] },
   { name: "Excel", exactCase: ["Excel"] }, // not "you will excel at..."
@@ -190,8 +191,24 @@ const COMPILED = SKILLS.map(compile);
 /** Short names mostly in capitals, like "IT" or "SAFe", only count when written that way: "it" and "safe" are everyday words. */
 const isAcronym = (name: string) => name.length <= 4 && (name.match(/[A-Z]/g) ?? []).length * 2 > name.length;
 
+/** Tools named after everyday words. Written with a capital, they only count with one: "balance sheets" aren't Google Sheets. */
+const EVERYDAY_NAMES = new Set(
+  (
+    "access base box canvas chef connect cursor docs drive epic flow forms greenhouse lever linear make meet mode monday motion notion " +
+    "outlook outreach planner puppet segment sheets sketch slack slides spark teams threads unity vault windows word workday zoom"
+  ).split(" "),
+);
+
+export const isEverydayName = (name: string) => /^[A-Z]/.test(name) && EVERYDAY_NAMES.has(name.toLowerCase());
+
 /** A skill that isn't in the dictionary because the visitor added it. It's looked for as they wrote it. */
-const compileOwn = (name: string) => compile(isAcronym(name) ? { name, exactCase: [name] } : { name, aliases: [name] });
+function compileOwn(name: string): CompiledSkill {
+  if (isEverydayName(name)) return compile({ name, exactCase: [name, name.toUpperCase()] });
+  // "SOP" also finds "SOPs", and the other way round.
+  const one = /^[A-Z][A-Z\d&-]+s$/.test(name) ? name.slice(0, -1) : name;
+  const spellings = /^[A-Z][A-Z\d&-]+$/.test(one) ? [one, `${one}s`] : [one];
+  return compile(isAcronym(one) ? { name, exactCase: spellings } : { name, aliases: spellings });
+}
 
 /**
  * Return the canonical names of every known skill mentioned in `text`, in dictionary order,

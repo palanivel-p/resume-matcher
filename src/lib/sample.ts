@@ -46,7 +46,7 @@ Requirements
 
 Nice to have
 • Experience with Docker and AWS
-• Healthcare or regulated-industry experience
+• Healthcare experience, ideally with HL7 or FHIR
 
 Benefits
 • Flexible hours and a home-office budget
@@ -69,7 +69,7 @@ What you'll do
 Requirements
 • 3+ years of backend experience with Node.js and TypeScript
 • Experience with Docker, AWS and CI/CD pipelines
-• Experience with Redis or another cache
+• Experience with Redis, Memcached or another cache
 • Good understanding of API security and authentication
 
 Benefits
@@ -87,7 +87,7 @@ Requirements
 • 2+ years of experience as a data analyst
 • Strong SQL and Excel skills
 • Experience with Python and basic statistics
-• Experience with Tableau or Power BI
+• Experience with Tableau, Looker or Power BI
 
 Benefits
 • 28 days of paid leave`;

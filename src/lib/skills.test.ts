@@ -33,6 +33,10 @@ describe("findSkills", () => {
   it("returns each skill once, under its display name", () => {
     expect(findSkills("React, react.js and ReactJS")).toEqual(["React"]);
   });
+
+  it("finds a name with a slash in it", () => {
+    expect(findSkills("Plan and run A/B tests")).toEqual(["A/B testing"]);
+  });
 });
 
 describe("findSkills with a visitor's own skills", () => {
@@ -52,6 +56,17 @@ describe("findSkills with a visitor's own skills", () => {
     expect(findSkills("Keep it safe and send us a sap", ["IT", "SAFe", "US", "SAP"])).toEqual([]);
     expect(findSkills("IT support for SAP in a SAFe team", ["IT", "SAFe", "SAP"])).toEqual(["IT", "SAFe", "SAP"]);
     expect(findSkills("Lean and miro boards", ["lean", "Miro"])).toEqual(["lean", "Miro"]);
+  });
+
+  it("finds an abbreviation with and without the s of the plural", () => {
+    expect(findSkills("Write SOPs and one HL7-DRG", ["SOP", "HL7-DRGs"])).toEqual(["SOP", "HL7-DRGs"]);
+    expect(findSkills("Clean up the sops", ["SOP"])).toEqual([]);
+  });
+
+  it("only finds tools with an everyday name when it has a capital", () => {
+    expect(findSkills("Read balance sheets, in other words outreach", ["Sheets", "Word", "Outreach"])).toEqual([]);
+    expect(findSkills("Work in Sheets and WORD", ["Sheets", "Word"])).toEqual(["Sheets", "Word"]);
+    expect(findSkills("Keep the sheets tidy", ["sheets"])).toEqual(["sheets"]); // typed in lower case, so that's what they mean
   });
 });
 
