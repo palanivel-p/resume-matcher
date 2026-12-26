@@ -64,7 +64,7 @@ What you'll do
 • Design PostgreSQL schemas and keep slow queries under control
 • Add features to the React dashboard our support team uses
 • Run services in Docker on AWS and look after them in production
-• Review code and help junior developers grow
+• Review code and share what you know with the team
 
 Requirements
 • 3+ years of backend experience with Node.js and TypeScript

@@ -5,7 +5,7 @@
  */
 import { pipeline, type FeatureExtractionPipeline, type ProgressInfo } from "@huggingface/transformers";
 
-const MODEL_ID = "onnx-community/all-MiniLM-L6-v2-ONNX";
+const MODEL_ID = "Xenova/all-MiniLM-L6-v2";
 const BATCH_SIZE = 16;
 
 export interface EmbedRequest {
@@ -26,6 +26,7 @@ let extractor: Promise<FeatureExtractionPipeline> | null = null;
 
 function loadExtractor(): Promise<FeatureExtractionPipeline> {
   extractor ??= pipeline("feature-extraction", MODEL_ID, {
+    dtype: "q8", // the 23 MB version; the full-size one is 90 MB and gives nearly the same scores
     progress_callback: (info: ProgressInfo) => {
       if (info.status === "progress_total") post({ type: "download", percent: info.progress });
     },

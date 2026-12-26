@@ -4,7 +4,7 @@
 
 **Live demo: [palanivel-resume-matcher.vercel.app](https://palanivel-resume-matcher.vercel.app)**
 
-![Resume Matcher results: three jobs ranked by how well they fit the résumé, then the best one in detail, with a score of 58 out of 100, "Good match", and the skills missing from the résumé](docs/screenshot.png)
+![Resume Matcher results: three jobs ranked by how well they fit the résumé, then the best one in detail, with a score of 57 out of 100, "Good match", and the skills missing from the résumé](docs/screenshot.png)
 
 *Results for the built-in sample résumé and job posts.*
 

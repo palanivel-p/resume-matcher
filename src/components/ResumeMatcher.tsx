@@ -43,7 +43,7 @@ interface Analysis {
 function progressText({ job, jobCount, model }: Progress): { text: string; percent: number | null } {
   if (!model) return { text: "Starting the AI model…", percent: null };
   if (model.stage === "download") {
-    return { text: "Downloading the AI model (about 23 MB, first time only)…", percent: Math.round(model.percent) };
+    return { text: "Loading the AI model (a 23 MB download, first time only)…", percent: Math.round(model.percent) };
   }
   const target = jobCount > 1 ? `job ${job} of ${jobCount}` : "the job";
   return {
