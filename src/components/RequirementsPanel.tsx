@@ -16,7 +16,7 @@ export function RequirementsPanel({ result }: { result: MatchResult }) {
     { value: "partial", label: "Partial", count: count("partial") },
     { value: "strong", label: "Strong", count: count("strong") },
   ];
-  const shown = filter === "all" ? result.requirements : result.requirements.filter((r) => r.status === filter);
+  const isShown = (status: CoverageStatus) => filter === "all" || filter === status;
 
   return (
     <section aria-labelledby="requirements-heading" className="card">
@@ -24,7 +24,7 @@ export function RequirementsPanel({ result }: { result: MatchResult }) {
         <h2 id="requirements-heading" className="text-lg font-semibold">
           Requirement by requirement
         </h2>
-        <div role="group" aria-label="Filter requirements" className="flex flex-wrap gap-1.5">
+        <div role="group" aria-label="Filter requirements" className="flex flex-wrap gap-1.5 print:hidden">
           {filters.map(({ value, label, count }) => (
             <PillButton key={value} pressed={filter === value} onClick={() => setFilter(value)}>
               {label} <span className="tabular-nums opacity-70">{count}</span>
@@ -36,9 +36,16 @@ export function RequirementsPanel({ result }: { result: MatchResult }) {
         For each line of the job post, the sentence on your résumé that comes closest in meaning.
       </p>
 
-      <ul className="mt-4 divide-y divide-zinc-200 dark:divide-zinc-800">
-        {shown.map((item) => (
-          <li key={item.requirement} className="flex gap-3 py-3">
+      {/* The filter only hides items on screen: a printed report is always complete.
+          Every item after the first one shown has a line above it. */}
+      <ul className="mt-4">
+        {result.requirements.map((item) => (
+          <li
+            key={item.requirement}
+            className={`gap-3 border-zinc-200 py-3 dark:border-zinc-800 [li:not(.hidden)~&]:border-t print:not-first:border-t ${
+              isShown(item.status) ? "flex" : "hidden print:flex"
+            }`}
+          >
             <StatusPill status={item.status} />
             <div className="min-w-0">
               <p className="text-sm font-medium">{item.requirement}</p>
@@ -52,7 +59,9 @@ export function RequirementsPanel({ result }: { result: MatchResult }) {
             </div>
           </li>
         ))}
-        {shown.length === 0 && <li className="py-3 text-sm text-zinc-500">No requirements in this group.</li>}
+        {!result.requirements.some((r) => isShown(r.status)) && (
+          <li className="py-3 text-sm text-zinc-500 print:hidden">No requirements in this group.</li>
+        )}
       </ul>
     </section>
   );

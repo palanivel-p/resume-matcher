@@ -22,7 +22,9 @@ export function JobRanking({ jobs, shown, onShow }: Props) {
       <h2 id="ranking-heading" className="text-lg font-semibold">
         Which job fits best
       </h2>
-      <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">Best match first. Pick a job to see its details below.</p>
+      <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+        Best match first. <span className="print:hidden">Pick a job to see its details below.</span>
+      </p>
 
       <ol className="mt-4 space-y-2">
         {jobs.map((job, i) => (

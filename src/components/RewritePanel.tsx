@@ -95,18 +95,19 @@ export function RewritePanel({ bullets, requirements, missingSkills }: Props) {
   const outOfUses = status?.enabled && status.remainingToday === 0;
 
   return (
-    <section aria-labelledby={headingId} className="card">
+    <section aria-labelledby={headingId} className={`card ${rewrites.length === 0 ? "print:hidden" : ""}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id={headingId} className="text-lg font-semibold">
-          Rewrite bullets for this job <span className="ml-1 align-middle text-xs font-medium text-violet-700 dark:text-violet-300">AI</span>
+          <span className="print:hidden">Rewrite bullets for this job</span>
+          <span className="hidden print:inline">Bullets rewritten for this job</span> <span className="ml-1 align-middle text-xs font-medium text-violet-700 dark:text-violet-300">AI</span>
         </h2>
         {status?.enabled && (
-          <span className="text-sm tabular-nums text-zinc-500">
+          <span className="text-sm tabular-nums text-zinc-500 print:hidden">
             {status.remainingToday} of {status.limitPerDay} free rewrites left today
           </span>
         )}
       </div>
-      <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+      <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400 print:hidden">
         Pick up to {REWRITE_LIMITS.maxBullets} bullets. Only those bullets and the job requirements are sent to Groq&apos;s free AI
         (Groq doesn&apos;t keep API inputs by default). It rewords what you wrote and is told never to invent skills or numbers.
       </p>
@@ -117,7 +118,7 @@ export function RewritePanel({ bullets, requirements, missingSkills }: Props) {
         </p>
       )}
 
-      <fieldset className="mt-4" disabled={disabled || busy}>
+      <fieldset className="mt-4 print:hidden" disabled={disabled || busy}>
         <legend className="sr-only">Bullets to rewrite</legend>
         <ul className="max-h-80 space-y-1 overflow-y-auto pr-1">
           {bullets.map((bullet, i) => {
@@ -145,7 +146,7 @@ export function RewritePanel({ bullets, requirements, missingSkills }: Props) {
         </ul>
       </fieldset>
 
-      <div className="mt-4 flex flex-wrap items-center gap-3">
+      <div className="mt-4 flex flex-wrap items-center gap-3 print:hidden">
         <button
           type="button"
           onClick={rewrite}
@@ -161,7 +162,9 @@ export function RewritePanel({ bullets, requirements, missingSkills }: Props) {
 
       <div aria-live="polite">
         {error && (
-          <p className="mt-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-800 dark:bg-rose-950/40 dark:text-rose-200">{error}</p>
+          <p className="mt-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-800 dark:bg-rose-950/40 dark:text-rose-200 print:hidden">
+            {error}
+          </p>
         )}
         {rewrites.length > 0 && (
           <ul className="mt-6 space-y-4">

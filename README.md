@@ -16,8 +16,11 @@ Paste a job post and your résumé (or drop in a PDF or Word file) and get:
 - **Evidence for each requirement**: the sentence on your résumé that comes closest in meaning, or a clear "gap".
 - **Your résumé, marked up for the job**: the skills it asks for are highlighted, and each line shows which requirement it supports, or that nothing in the job matches it.
 - **AI bullet rewrites** (optional): pick up to five bullets and get them reworded in the job's language. Any skill or number the AI adds or leaves out is pointed out.
+- **A report to keep**: print the results or save them as a PDF, named after the job.
 
 ![The sample résumé marked up for the best job: skills such as React, TypeScript, Jest and Figma are highlighted, and a note next to each line names the requirement it comes closest to](docs/resume-view.png)
+
+![The same results saved as a PDF, three pages: the ranking, score and skills; every requirement with the closest line of the résumé; and the résumé line by line](docs/report.png)
 
 It costs **$0** to run, and the résumé is analysed **on the user's own device**.
 
@@ -100,6 +103,7 @@ Open http://localhost:3000 and click **Try with sample data**. Without a Groq ke
 src/
   app/
     page.tsx               Page layout
+    globals.css            Shared styles, and the layout of the printed report
     opengraph-image.tsx    Picture shown when the link is shared
     api/rewrite/route.ts   Rate-limited proxy to Groq
   components/              Input form and result panels
@@ -128,4 +132,4 @@ The core logic in `src/lib` has unit tests next to it (`*.test.ts`). They cover 
 - **The skill dictionary is hand-made.** It is predictable and easy to test, but it only knows the skills it lists. Next step: let users add their own.
 - **The AI model is small.** It runs on an ordinary laptop or phone, but it sometimes misjudges a line. That's why every result shows the sentence behind it.
 - **PDF layouts vary.** Multi-column résumés can come out in a mixed-up order. The extracted text is shown so the user can fix it before analysing.
-- **Idea:** export a report as PDF.
+- **The PDF comes from the browser's print window.** That needs no PDF library, keeps the text selectable and uploads nothing, but visitors have to pick "Save as PDF" in that window themselves.

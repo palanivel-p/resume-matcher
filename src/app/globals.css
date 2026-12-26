@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Dark colours are for screens only: on paper they'd be white text on white. */
+@custom-variant dark (@media screen and (prefers-color-scheme: dark));
+
 :root {
   --background: #fafafa;
   --foreground: #18181b;
@@ -12,7 +15,7 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   :root {
     --background: #09090b;
     --foreground: #f4f4f5;
@@ -25,9 +28,42 @@ body {
   font-family: var(--font-sans), system-ui, sans-serif;
 }
 
+/* With results on the page, printing it or saving it as a PDF gives a report: the results and nothing around them. */
+@media print {
+  @page {
+    margin: 15mm;
+  }
+
+  html {
+    font-size: 93.75%;
+  }
+
+  body {
+    background: none;
+  }
+
+  body:has(.report) :not(.report, .report *, :has(.report)) {
+    display: none;
+  }
+
+  .report {
+    padding-inline: 1px; /* or the edge of the page cuts off borders */
+    print-color-adjust: exact; /* keeps the coloured labels and highlighted words */
+  }
+
+  .report li {
+    break-inside: avoid;
+  }
+
+  /* A heading, and a text that introduces a list, stay on the same page as what follows. */
+  .report :is(h2, h3, p:has(+ ul, + ol)) {
+    break-after: avoid;
+  }
+}
+
 @layer components {
   .card {
-    @apply rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-6 dark:border-zinc-800 dark:bg-zinc-900;
+    @apply rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-6 dark:border-zinc-800 dark:bg-zinc-900 print:rounded-none print:border-0 print:p-0 print:shadow-none;
   }
 
   .field {

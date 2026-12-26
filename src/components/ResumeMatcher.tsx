@@ -10,6 +10,7 @@ import { SAMPLE_JOBS, SAMPLE_RESUME } from "@/lib/sample";
 import { extractBullets } from "@/lib/text";
 import { JobRanking } from "./JobRanking";
 import { JobsCard } from "./JobsCard";
+import { ReportHeader } from "./ReportHeader";
 import { RequirementsPanel } from "./RequirementsPanel";
 import { ResumePanel } from "./ResumePanel";
 import { RewritePanel } from "./RewritePanel";
@@ -34,6 +35,7 @@ type Status =
 
 interface Analysis {
   id: number;
+  date: Date;
   /** The résumé these results are for. The box may have been edited since. */
   resume: string;
   /** Best match first. */
@@ -112,8 +114,10 @@ export function ResumeMatcher() {
       const ranked = await rankJobs(resume, filledJobs, (texts, job) =>
         embedInBrowser(texts, (model) => setStatus({ kind: "analyzing", progress: { job, jobCount, model } })),
       );
+      const date = new Date();
       setAnalysis((previous) => ({
         id: (previous?.id ?? 0) + 1,
+        date,
         resume,
         jobs: ranked,
         shown: 0,
@@ -244,11 +248,12 @@ export function ResumeMatcher() {
       </div>
 
       {analysis && shownJob && (
-        <div ref={results} className="scroll-mt-6 space-y-6">
+        <div ref={results} className="report scroll-mt-6 space-y-6">
+          <ReportHeader jobTitle={shownJob.title} date={analysis.date} />
           {analysis.jobs.length > 1 && (
             <JobRanking jobs={analysis.jobs} shown={analysis.shown} onShow={(shown) => setAnalysis({ ...analysis, shown })} />
           )}
-          <div className="grid gap-6 lg:grid-cols-5">
+          <div className="grid gap-6 lg:grid-cols-5 print:block print:space-y-6">
             <div className="lg:col-span-3">
               <ScoreSummary result={shownJob.match} jobTitle={analysis.jobs.length > 1 ? shownJob.title : undefined} />
             </div>

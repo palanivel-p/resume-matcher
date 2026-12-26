@@ -53,7 +53,7 @@ export function SkillsPanel({ result }: { result: MatchResult }) {
       )}
 
       {extraSkills.length > 0 && (
-        <details className="group">
+        <details className="group print:hidden">
           <summary className="cursor-pointer text-sm font-medium text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100">
             Other skills on your résumé ({extraSkills.length})
           </summary>

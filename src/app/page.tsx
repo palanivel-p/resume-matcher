@@ -19,7 +19,7 @@ const STEPS = [
 
 export default function Home() {
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-10 sm:px-6 lg:py-14">
+    <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-10 sm:px-6 lg:py-14 print:p-0">
       <header className="mb-10 max-w-3xl">
         <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400">Free · Private · Runs in your browser</p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">

@@ -15,7 +15,7 @@ export function CopyButton({ text, label = "Copy" }: { text: string; label?: str
     <button
       type="button"
       onClick={() => navigator.clipboard.writeText(text).then(() => setCopied(true))}
-      className="btn-secondary px-2.5 py-1 text-xs"
+      className="btn-secondary px-2.5 py-1 text-xs print:hidden"
     >
       {copied ? "Copied ✓" : label}
     </button>
