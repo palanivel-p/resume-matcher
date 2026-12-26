@@ -45,6 +45,7 @@ function startWorker(attempt = 0): Worker {
   let ready = false;
 
   const onFailure = () => {
+    if (worker !== current) return; // stopping a worker can make it report an error too
     clearTimeout(timer);
     current.terminate();
     if (!ready && attempt + 1 < START_LIMITS_MS.length) {

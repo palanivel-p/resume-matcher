@@ -72,6 +72,19 @@ describe("embedInBrowser", () => {
     await expect(result).resolves.toEqual([[0.5]]);
   });
 
+  it("ignores a late error from a worker it has already replaced", async () => {
+    const result = embedInBrowser(["a"]);
+    vi.advanceTimersByTime(15_000);
+    const [first, second] = FakeWorker.started;
+    first.fail(); // Chrome reports the file it was still waiting for when it was stopped
+    expect(FakeWorker.started).toHaveLength(2);
+    expect(second.terminated).toBe(false);
+
+    second.say({ type: "ready" });
+    second.say({ type: "result", id: 1, vectors: [[0.5]] });
+    await expect(result).resolves.toEqual([[0.5]]);
+  });
+
   it("gives up after the second try, and starts fresh when asked again", async () => {
     const result = embedInBrowser(["a"]);
     FakeWorker.started[0].fail();
