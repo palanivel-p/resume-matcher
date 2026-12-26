@@ -178,16 +178,43 @@ const anyOf = (spellings: string[]) =>
     .map(spellingPattern)
     .join("|");
 
-const COMPILED: CompiledSkill[] = SKILLS.map((skill) => {
+function compile(skill: Skill): CompiledSkill {
   const patterns: RegExp[] = [];
   if (skill.aliases?.length) patterns.push(new RegExp(anyOf(skill.aliases), "i"));
   if (skill.exactCase?.length) patterns.push(new RegExp(anyOf(skill.exactCase)));
   return { name: skill.name, patterns };
-});
+}
 
-/** Return the canonical names of every known skill mentioned in `text`, in dictionary order. */
-export function findSkills(text: string): string[] {
-  return COMPILED.filter(({ patterns }) => patterns.some((p) => p.test(text))).map(({ name }) => name);
+const COMPILED = SKILLS.map(compile);
+
+/** Short names mostly in capitals, like "IT" or "SAFe", only count when written that way: "it" and "safe" are everyday words. */
+const isAcronym = (name: string) => name.length <= 4 && (name.match(/[A-Z]/g) ?? []).length * 2 > name.length;
+
+/** A skill that isn't in the dictionary because the visitor added it. It's looked for as they wrote it. */
+const compileOwn = (name: string) => compile(isAcronym(name) ? { name, exactCase: [name] } : { name, aliases: [name] });
+
+/**
+ * Return the canonical names of every known skill mentioned in `text`, in dictionary order,
+ * followed by those of the visitor's own skills that it mentions.
+ */
+export function findSkills(text: string, ownSkills: string[] = []): string[] {
+  return [...COMPILED, ...ownSkills.map(compileOwn)]
+    .filter(({ patterns }) => patterns.some((p) => p.test(text)))
+    .map(({ name }) => name);
+}
+
+/** Capitals, spaces and hyphens don't make a different skill: "Material UI" is "material-ui". */
+export function isSameSpelling(a: string, b: string): boolean {
+  const simplify = (s: string) => s.trim().toLowerCase().replace(/[\s\u2010\u2011-]+/g, " ");
+  return simplify(a) === simplify(b);
+}
+
+/** The dictionary's name for a skill, given any of its spellings. Null if the dictionary doesn't have it. */
+export function knownSkill(spelling: string): string | null {
+  const known = SKILLS.find(({ name, aliases = [], exactCase = [] }) =>
+    [name, ...aliases, ...exactCase].some((s) => isSameSpelling(s, spelling)),
+  );
+  return known?.name ?? null;
 }
 
 /** A piece of a text, as in `text.slice(start, end)`. */
@@ -201,7 +228,8 @@ export interface TextRange {
  * Mentions that overlap, like React inside "React Native", come back as one.
  */
 export function locateSkills(text: string, names: string[]): TextRange[] {
-  const mentions = COMPILED.filter(({ name }) => names.includes(name))
+  const own = names.filter((name) => !SKILLS.some((skill) => skill.name === name)).map(compileOwn);
+  const mentions = [...COMPILED.filter(({ name }) => names.includes(name)), ...own]
     .flatMap(({ patterns }) => patterns)
     .flatMap((pattern) => [...text.matchAll(new RegExp(pattern, `${pattern.flags}g`))])
     .map((match) => ({ start: match.index, end: match.index + match[0].length }))

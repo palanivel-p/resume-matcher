@@ -58,7 +58,7 @@ export function ScoreSummary({ result, jobTitle }: { result: MatchResult; jobTit
       <ScoreRing score={result.score} />
       <div className="flex-1 space-y-4">
         <div>
-          {jobTitle && <p className="mb-1 text-sm font-medium text-zinc-600 dark:text-zinc-400">{jobTitle}</p>}
+          {jobTitle && <p className="mb-1 text-sm font-medium wrap-anywhere text-zinc-600 dark:text-zinc-400">{jobTitle}</p>}
           <h2 id="score-heading" className={`text-2xl font-semibold ${tone(result.score).text}`}>
             {result.verdict}
           </h2>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findSkills, locateSkills } from "./skills";
+import { findSkills, knownSkill, locateSkills } from "./skills";
 
 describe("findSkills", () => {
   it("finds skills whose names contain punctuation", () => {
@@ -35,6 +35,43 @@ describe("findSkills", () => {
   });
 });
 
+describe("findSkills with a visitor's own skills", () => {
+  it("finds them as written, in any capitalisation", () => {
+    expect(findSkills("Daily work in SALESFORCE, power-apps and SQL", ["Salesforce", "Power Apps"])).toEqual([
+      "SQL",
+      "Salesforce",
+      "Power Apps",
+    ]);
+  });
+
+  it("doesn't find them inside a longer word", () => {
+    expect(findSkills("Presales and salesforces", ["Sales", "Salesforce"])).toEqual([]);
+  });
+
+  it("only finds short names in capitals when they're written that way", () => {
+    expect(findSkills("Keep it safe and send us a sap", ["IT", "SAFe", "US", "SAP"])).toEqual([]);
+    expect(findSkills("IT support for SAP in a SAFe team", ["IT", "SAFe", "SAP"])).toEqual(["IT", "SAFe", "SAP"]);
+    expect(findSkills("Lean and miro boards", ["lean", "Miro"])).toEqual(["lean", "Miro"]);
+  });
+});
+
+describe("knownSkill", () => {
+  it("knows a skill by any of its spellings, whatever the capitals and hyphens", () => {
+    expect(["react", "ReactJS", "Material-UI", "material ui", "rest"].map(knownSkill)).toEqual([
+      "React",
+      "React",
+      "Material UI",
+      "Material UI",
+      "REST APIs",
+    ]);
+  });
+
+  it("doesn't mistake a longer name for the skill inside it", () => {
+    expect(knownSkill("React Testing Library")).toBeNull();
+    expect(knownSkill("Salesforce")).toBeNull();
+  });
+});
+
 describe("locateSkills", () => {
   const found = (text: string, names: string[]) => locateSkills(text, names).map(({ start, end }) => text.slice(start, end));
 
@@ -50,6 +87,10 @@ describe("locateSkills", () => {
   it("only looks for the skills it is given", () => {
     expect(found("GitHub Actions, React and CSS", ["React"])).toEqual(["React"]);
     expect(found("GitHub Actions, React and CSS", [])).toEqual([]);
+  });
+
+  it("looks for a name that isn't in the dictionary as it's written", () => {
+    expect(found("Salesforce, React and salesforce", ["Salesforce"])).toEqual(["Salesforce", "salesforce"]);
   });
 
   it("joins mentions that overlap", () => {

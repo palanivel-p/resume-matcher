@@ -19,7 +19,7 @@ function Highlight({ children }: { children: string }) {
 
 function Line({ line }: { line: MarkedLine }) {
   const text = line.parts.map((part, i) => (part.skill ? <Highlight key={i}>{part.text}</Highlight> : part.text));
-  if (line.kind === "heading") return <li className="pt-4 pb-1 text-sm font-semibold break-after-avoid first:pt-0">{text}</li>;
+  if (line.kind === "heading") return <li className="pt-4 pb-1 text-sm font-semibold wrap-anywhere break-after-avoid first:pt-0">{text}</li>;
   return (
     <li className="grid gap-x-6 gap-y-1.5 py-1.5 lg:grid-cols-5 print:grid-cols-5">
       <p
@@ -32,7 +32,7 @@ function Line({ line }: { line: MarkedLine }) {
         <div className="flex gap-2 pl-3.5 lg:col-span-2 lg:pl-0 print:col-span-2 print:pl-0">
           <StatusPill status={line.status} />
           {line.requirement && (
-            <p className="min-w-0 pt-0.5 text-xs text-zinc-600 dark:text-zinc-400">{line.requirement}</p>
+            <p className="min-w-0 pt-0.5 text-xs wrap-anywhere text-zinc-600 dark:text-zinc-400">{line.requirement}</p>
           )}
         </div>
       )}

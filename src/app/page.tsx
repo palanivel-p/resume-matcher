@@ -5,7 +5,7 @@ const REPO_URL = "https://github.com/palanivel-p/resume-matcher";
 const STEPS = [
   {
     title: "Skills check",
-    body: "Over 120 tools and skills are matched by name, so you see exactly which ones the job lists and your résumé doesn't.",
+    body: "Over 120 tools and skills are matched by name, so you see exactly which ones the job lists and your résumé doesn't. You can add more.",
   },
   {
     title: "Meaning match, in your browser",

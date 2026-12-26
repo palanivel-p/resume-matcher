@@ -9,14 +9,16 @@ interface Props {
   bullets: string[];
   requirements: string[];
   missingSkills: string[];
+  /** Skills the visitor added. */
+  ownSkills: string[];
 }
 
 /** Points out skills and numbers the AI added or lost, so nothing untrue ends up on a résumé. */
-function ChangeNote({ original, rewritten }: RewriteItem) {
-  const { added, dropped } = compareRewrite(original, rewritten);
+function ChangeNote({ original, rewritten, ownSkills }: RewriteItem & Pick<Props, "ownSkills">) {
+  const { added, dropped } = compareRewrite(original, rewritten, ownSkills);
   if (added.length === 0 && dropped.length === 0) return null;
   return (
-    <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+    <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm wrap-anywhere text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
       <span className="font-medium">Check before using.</span>
       {added.length > 0 && ` Not in your original: ${added.join(", ")}.`}
       {dropped.length > 0 && ` Left out by the AI: ${dropped.join(", ")}.`}
@@ -24,7 +26,7 @@ function ChangeNote({ original, rewritten }: RewriteItem) {
   );
 }
 
-export function RewritePanel({ bullets, requirements, missingSkills }: Props) {
+export function RewritePanel({ bullets, requirements, missingSkills, ownSkills }: Props) {
   const [status, setStatus] = useState<RewriteStatus | null>(null);
   const [selected, setSelected] = useState<Set<number>>(
     () => new Set(bullets.slice(0, 3).map((_, i) => i)),
@@ -138,7 +140,7 @@ export function RewritePanel({ bullets, requirements, missingSkills }: Props) {
                     disabled={full}
                     onChange={() => toggle(i)}
                   />
-                  <span>{bullet}</span>
+                  <span className="min-w-0 wrap-anywhere">{bullet}</span>
                 </label>
               </li>
             );
@@ -170,11 +172,11 @@ export function RewritePanel({ bullets, requirements, missingSkills }: Props) {
           <ul className="mt-6 space-y-4">
             {rewrites.map((item) => (
               <li key={item.original} className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
-                <p className="text-sm text-zinc-500 line-through decoration-zinc-400/60">{item.original}</p>
-                <p className="mt-2 font-medium">{item.rewritten}</p>
-                <ChangeNote {...item} />
+                <p className="text-sm wrap-anywhere text-zinc-500 line-through decoration-zinc-400/60">{item.original}</p>
+                <p className="mt-2 font-medium wrap-anywhere">{item.rewritten}</p>
+                <ChangeNote {...item} ownSkills={ownSkills} />
                 <div className="mt-2 flex items-start justify-between gap-3">
-                  <p className="text-xs text-zinc-500">{item.reason}</p>
+                  <p className="text-xs wrap-anywhere text-zinc-500">{item.reason}</p>
                   <CopyButton text={item.rewritten} />
                 </div>
               </li>

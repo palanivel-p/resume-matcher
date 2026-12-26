@@ -47,7 +47,7 @@ export function RequirementsPanel({ result }: { result: MatchResult }) {
             }`}
           >
             <StatusPill status={item.status} />
-            <div className="min-w-0">
+            <div className="min-w-0 wrap-anywhere">
               <p className="text-sm font-medium">{item.requirement}</p>
               {item.evidence && item.status !== "gap" ? (
                 <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">

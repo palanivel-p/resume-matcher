@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { markUpResume, type MarkedLine } from "./markup";
-import { analyzeMatch } from "./match";
+import { analyzeMatch, checkSkills } from "./match";
 
 /** Stands in for the AI model: two sentences are close when both mention web apps, or both mention cooking. */
 const embed = async (texts: string[]) => texts.map((text) => [/web app/i.test(text) ? 1 : 0, /cook/i.test(text) ? 1 : 0]);
@@ -53,6 +53,14 @@ describe("markUpResume", () => {
       { text: ", Redux and ", skill: false },
       { text: "TypeScript", skill: true },
     ]);
+  });
+
+  it("highlights a skill the visitor added", async () => {
+    const resume = "• Built web apps with Storybook and React";
+    const job = `${JOB}\n- Know Storybook`;
+    const match = await analyzeMatch(resume, job, embed);
+    const [line] = markUpResume(resume, { ...match, ...checkSkills(resume, job, match.semanticScore, ["Storybook"]) });
+    expect(skillsIn(line)).toEqual(["Storybook", "React"]);
   });
 
   it("highlights a skill that a line break cut in two", async () => {

@@ -28,6 +28,11 @@ describe("compareRewrite", () => {
     });
   });
 
+  it("checks the visitor's own skills too", () => {
+    const original = "Built reports for the sales team";
+    expect(compareRewrite(original, "Built Salesforce reports for the sales team", ["Salesforce"]).added).toEqual(["Salesforce"]);
+  });
+
   it("ignores digits that are part of a name", () => {
     expect(compareRewrite("Wrote modern JavaScript (ES6)", "Wrote modern JavaScript")).toEqual({ added: [], dropped: [] });
   });

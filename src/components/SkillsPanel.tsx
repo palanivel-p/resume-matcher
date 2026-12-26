@@ -4,7 +4,7 @@ function Chips({ skills, className, icon }: { skills: string[]; className: strin
   return (
     <ul className="flex flex-wrap gap-2">
       {skills.map((skill) => (
-        <li key={skill} className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-sm ring-1 ring-inset ${className}`}>
+        <li key={skill} className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-sm wrap-anywhere ring-1 ring-inset ${className}`}>
           <span aria-hidden="true">{icon}</span>
           {skill}
         </li>
@@ -37,7 +37,11 @@ export function SkillsPanel({ result }: { result: MatchResult }) {
             </p>
           </>
         ) : (
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">None. Your résumé names every skill the job lists.</p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            {matchedSkills.length > 0
+              ? "None. Your résumé names every skill the job lists."
+              : "The job post doesn't name any skills we recognise."}
+          </p>
         )}
       </div>
 

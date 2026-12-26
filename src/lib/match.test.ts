@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { analyzeMatch, cosineSimilarity, MatchInputError, verdictFor, type Embedder } from "./match";
+import { analyzeMatch, checkSkills, cosineSimilarity, MatchInputError, verdictFor, type Embedder } from "./match";
 
 /**
  * A stand-in for the real model: a bag-of-words vector. Sentences that share
@@ -74,6 +74,29 @@ describe("analyzeMatch", () => {
 
   it("rejects a job post with no requirements in it", async () => {
     await expect(analyzeMatch(resume, "   ", fakeEmbed)).rejects.toBeInstanceOf(MatchInputError);
+  });
+});
+
+describe("checkSkills", () => {
+  const job = "- Run Salesforce reports and SQL queries";
+  const resume = "• Built Salesforce dashboards";
+
+  it("counts a visitor's own skills like the ones in the dictionary", () => {
+    expect(checkSkills(resume, job, 50)).toMatchObject({ missingSkills: ["SQL"], matchedSkills: [], skillScore: 0, score: 20 });
+    expect(checkSkills(resume, job, 50, ["Salesforce", "SAP"])).toEqual({
+      missingSkills: ["SQL"],
+      matchedSkills: ["Salesforce"],
+      extraSkills: [],
+      skillScore: 50,
+      score: 50,
+      verdict: "Partial match",
+    });
+  });
+
+  it("gives a job that names no known skills a skill score once one is added", () => {
+    const nurse = "- Triage patients on a busy ward";
+    expect(checkSkills("• Triage nurse", nurse, 40)).toMatchObject({ skillScore: null, score: 40 });
+    expect(checkSkills("• Triage nurse", nurse, 40, ["Triage"])).toMatchObject({ skillScore: 100, score: 76 });
   });
 });
 

@@ -1,15 +1,17 @@
 "use client";
 
-import { Activity, useEffect, useId, useRef, useState, type DragEvent } from "react";
-import { rankJobs, type RankedJob } from "@/lib/compare";
+import { Activity, useEffect, useId, useMemo, useRef, useState, type DragEvent } from "react";
+import { rankJobs, withOwnSkills, type RankedJob } from "@/lib/compare";
 import { embedInBrowser, prepareEmbedder, prepareModel, type EmbedProgress } from "@/lib/embedder";
 import { MatchInputError } from "@/lib/match";
+import { loadOwnSkills, saveOwnSkills } from "@/lib/own-skills";
 import { prepareForPdf } from "@/lib/pdf";
 import { readResumeFile, RESUME_FILE_TYPES } from "@/lib/resume-file";
 import { SAMPLE_JOBS, SAMPLE_RESUME } from "@/lib/sample";
 import { extractBullets } from "@/lib/text";
 import { JobRanking } from "./JobRanking";
 import { JobsCard } from "./JobsCard";
+import { OwnSkills } from "./OwnSkills";
 import { ReportHeader } from "./ReportHeader";
 import { RequirementsPanel } from "./RequirementsPanel";
 import { ResumePanel } from "./ResumePanel";
@@ -38,10 +40,10 @@ interface Analysis {
   date: Date;
   /** The résumé these results are for. The box may have been edited since. */
   resume: string;
-  /** Best match first. */
+  /** The results before the visitor's own skills are counted. */
   jobs: RankedJob[];
-  /** Index of the job whose details are on screen. */
-  shown: number;
+  /** The number of the job whose details are on screen. Null means the best match. */
+  shown: number | null;
   bullets: string[];
 }
 
@@ -63,6 +65,8 @@ export function ResumeMatcher() {
   const [fileName, setFileName] = useState<string | null>(null);
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
+  /** Skills the visitor added. Null until the first analysis needs them. */
+  const [ownSkills, setOwnSkills] = useState<string[] | null>(null);
   const [dragging, setDragging] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const results = useRef<HTMLDivElement>(null);
@@ -108,6 +112,7 @@ export function ResumeMatcher() {
 
   async function analyze() {
     const jobCount = filledJobs.length;
+    setOwnSkills((current) => current ?? loadOwnSkills());
     setJobs(filledJobs); // drop boxes left empty, so the job numbers match the results
     setStatus({ kind: "analyzing", progress: { job: 1, jobCount, model: null } });
     try {
@@ -120,7 +125,7 @@ export function ResumeMatcher() {
         date,
         resume,
         jobs: ranked,
-        shown: 0,
+        shown: null,
         bullets: extractBullets(resume),
       }));
       setStatus({ kind: "idle" });
@@ -133,6 +138,13 @@ export function ResumeMatcher() {
           : `The analysis failed${error instanceof Error ? ` (${error.message})` : ""}. Check your connection, then reload the page and try again.`;
       setStatus({ kind: "error", message });
     }
+  }
+
+  function changeOwnSkills(skills: string[]) {
+    setOwnSkills(skills);
+    saveOwnSkills(skills);
+    // Another job can become the best match now. Keep showing the same one.
+    setAnalysis((current) => current && { ...current, shown: shownJob?.number ?? null });
   }
 
   function loadSample() {
@@ -151,7 +163,12 @@ export function ResumeMatcher() {
   }
 
   const progress = status.kind === "analyzing" ? progressText(status.progress) : null;
-  const shownJob = analysis?.jobs[analysis.shown];
+  /** The jobs with the visitor's own skills counted, best match first. */
+  const ranking = useMemo(
+    () => (analysis ? withOwnSkills(analysis.resume, analysis.jobs, ownSkills ?? []) : []),
+    [analysis, ownSkills],
+  );
+  const shownJob = ranking.find((job) => job.number === analysis?.shown) ?? ranking.at(0);
 
   return (
     <div className="space-y-8">
@@ -250,27 +267,31 @@ export function ResumeMatcher() {
       {analysis && shownJob && (
         <div ref={results} className="report scroll-mt-6 space-y-6">
           <ReportHeader jobTitle={shownJob.title} date={analysis.date} />
-          {analysis.jobs.length > 1 && (
-            <JobRanking jobs={analysis.jobs} shown={analysis.shown} onShow={(shown) => setAnalysis({ ...analysis, shown })} />
+          {ranking.length > 1 && (
+            <JobRanking jobs={ranking} shown={shownJob.number} onShow={(shown) => setAnalysis({ ...analysis, shown })} />
           )}
-          <div className="grid gap-6 lg:grid-cols-5 print:block print:space-y-6">
+          <div className="grid gap-6 lg:grid-cols-5 lg:grid-rows-[auto_1fr] print:block print:space-y-6">
             <div className="lg:col-span-3">
-              <ScoreSummary result={shownJob.match} jobTitle={analysis.jobs.length > 1 ? shownJob.title : undefined} />
+              <ScoreSummary result={shownJob.match} jobTitle={ranking.length > 1 ? shownJob.title : undefined} />
             </div>
-            <div className="lg:col-span-2">
+            <div className="lg:col-span-2 lg:row-span-2">
               <SkillsPanel result={shownJob.match} />
+            </div>
+            <div className="lg:col-span-3 print:hidden">
+              <OwnSkills result={shownJob.match} skills={ownSkills ?? []} onChange={changeOwnSkills} />
             </div>
           </div>
           <RequirementsPanel key={`req-${analysis.id}`} result={shownJob.match} />
           <ResumePanel resume={analysis.resume} result={shownJob.match} />
           {/* Each job keeps its own panel, so looking at another job doesn't throw away finished rewrites. */}
           <div>
-            {analysis.jobs.map((job) => (
+            {ranking.map((job) => (
               <Activity key={`rw-${analysis.id}-${job.number}`} mode={job === shownJob ? "visible" : "hidden"}>
                 <RewritePanel
                   bullets={analysis.bullets}
                   requirements={job.match.requirements.map((r) => r.requirement)}
                   missingSkills={job.match.missingSkills}
+                  ownSkills={ownSkills ?? []}
                 />
               </Activity>
             ))}

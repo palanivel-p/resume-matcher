@@ -104,6 +104,29 @@ function statusFor(similarity: number): CoverageStatus {
   return "gap";
 }
 
+/** The part of a match that depends on skills named in both texts, and not on the AI model. */
+type SkillCheck = Omit<MatchResult, "semanticScore" | "requirements" | "sentences">;
+
+/** Compare the skills the texts name, and blend that with the sentence coverage into the overall score. */
+export function checkSkills(
+  resumeText: string,
+  jobText: string,
+  semanticScore: number,
+  ownSkills: string[] = [],
+): SkillCheck {
+  const jobSkills = findSkills(jobText, ownSkills);
+  const resumeSkills = new Set(findSkills(resumeText, ownSkills));
+  const matchedSkills = jobSkills.filter((s) => resumeSkills.has(s));
+  const missingSkills = jobSkills.filter((s) => !resumeSkills.has(s));
+  const extraSkills = [...resumeSkills].filter((s) => !jobSkills.includes(s));
+  const skillScore = jobSkills.length > 0 ? Math.round((matchedSkills.length / jobSkills.length) * 100) : null;
+
+  const score =
+    skillScore === null ? semanticScore : Math.round(SKILL_WEIGHT * skillScore + (1 - SKILL_WEIGHT) * semanticScore);
+
+  return { score, verdict: verdictFor(score), skillScore, matchedSkills, missingSkills, extraSkills };
+}
+
 export async function analyzeMatch(resumeText: string, jobText: string, embed: Embedder): Promise<MatchResult> {
   const requirements = extractRequirements(jobText);
   if (requirements.length === 0) {
@@ -134,24 +157,9 @@ export async function analyzeMatch(resumeText: string, jobText: string, embed: E
     ) / requirementResults.length;
   const semanticScore = Math.round(coverage * 100);
 
-  const jobSkills = findSkills(jobText);
-  const resumeSkills = new Set(findSkills(resumeText));
-  const matchedSkills = jobSkills.filter((s) => resumeSkills.has(s));
-  const missingSkills = jobSkills.filter((s) => !resumeSkills.has(s));
-  const extraSkills = [...resumeSkills].filter((s) => !jobSkills.includes(s));
-  const skillScore = jobSkills.length > 0 ? Math.round((matchedSkills.length / jobSkills.length) * 100) : null;
-
-  const score =
-    skillScore === null ? semanticScore : Math.round(SKILL_WEIGHT * skillScore + (1 - SKILL_WEIGHT) * semanticScore);
-
   return {
-    score,
-    verdict: verdictFor(score),
-    skillScore,
+    ...checkSkills(resumeText, jobText, semanticScore),
     semanticScore,
-    matchedSkills,
-    missingSkills,
-    extraSkills,
     requirements: requirementResults,
     sentences: sentenceResults,
   };

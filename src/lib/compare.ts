@@ -1,4 +1,4 @@
-import { analyzeMatch, MatchInputError, type MatchResult } from "./match";
+import { analyzeMatch, checkSkills, MatchInputError, type MatchResult } from "./match";
 import { extractRequirements, jobTitle } from "./text";
 
 export const MAX_JOBS = 5;
@@ -7,8 +7,13 @@ export interface RankedJob {
   /** The job's place in the form: Job 1, Job 2 and so on. */
   number: number;
   title: string;
+  /** The job post. */
+  text: string;
   match: MatchResult;
 }
+
+/** Best match first. Jobs with the same score stay in the order of the form. */
+const rank = (jobs: RankedJob[]) => jobs.sort((a, b) => b.match.score - a.match.score || a.number - b.number);
 
 /**
  * Score one résumé against several job posts, best match first. Jobs are analysed one at a time
@@ -29,9 +34,22 @@ export async function rankJobs(
   for (const [i, text] of jobTexts.entries()) {
     const number = i + 1;
     const match = await analyzeMatch(resumeText, text, (texts) => embed(texts, number));
-    ranked.push({ number, title: jobTitle(text) ?? `Job ${number}`, match });
+    ranked.push({ number, title: jobTitle(text) ?? `Job ${number}`, text, match });
   }
-  return ranked.sort((a, b) => b.match.score - a.match.score);
+  return rank(ranked);
+}
+
+/**
+ * The same jobs with a visitor's own skills counted as well, ranked again. This is instant, because
+ * the AI model's part stays the same.
+ */
+export function withOwnSkills(resumeText: string, jobs: RankedJob[], ownSkills: string[]): RankedJob[] {
+  return rank(
+    jobs.map((job) => ({
+      ...job,
+      match: { ...job.match, ...checkSkills(resumeText, job.text, job.match.semanticScore, ownSkills) },
+    })),
+  );
 }
 
 /** Skills the résumé lacks and more than one job asks for, most wanted first. */
