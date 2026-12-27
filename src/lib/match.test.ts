@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { analyzeMatch, checkSkills, cosineSimilarity, MatchInputError, verdictFor, type Embedder } from "./match";
+import { analyzeMatch, checkSkills, cosineSimilarity, MatchInputError, skillWeight, verdictFor, type Embedder } from "./match";
 
 /**
  * A stand-in for the real model: a bag-of-words vector. Sentences that share
@@ -58,7 +58,7 @@ describe("analyzeMatch", () => {
     expect(result.missingSkills).toEqual(["AWS", "Kubernetes"]);
     expect(result.matchedSkills).toEqual([]);
     expect(result.skillScore).toBe(0);
-    expect(result.score).toBe(Math.round(0.6 * 0 + 0.4 * result.semanticScore));
+    expect(result.score).toBe(Math.round((1 - skillWeight(2)) * result.semanticScore));
     expect(result.verdict).toBe(verdictFor(result.score));
   });
 
@@ -82,7 +82,7 @@ describe("checkSkills", () => {
   const resume = "• Built Salesforce dashboards";
 
   it("counts a visitor's own skills like the ones in the dictionary", () => {
-    expect(checkSkills(resume, job, 50)).toMatchObject({ missingSkills: ["SQL"], matchedSkills: [], skillScore: 0, score: 20 });
+    expect(checkSkills(resume, job, 50)).toMatchObject({ missingSkills: ["SQL"], matchedSkills: [], skillScore: 0, score: 44 });
     expect(checkSkills(resume, job, 50, ["Salesforce", "SAP"])).toEqual({
       missingSkills: ["SQL"],
       matchedSkills: ["Salesforce"],
@@ -96,7 +96,14 @@ describe("checkSkills", () => {
   it("gives a job that names no known skills a skill score once one is added", () => {
     const nurse = "- Triage patients on a busy ward";
     expect(checkSkills("• Triage nurse", nurse, 40)).toMatchObject({ skillScore: null, score: 40 });
-    expect(checkSkills("• Triage nurse", nurse, 40, ["Triage"])).toMatchObject({ skillScore: 100, score: 76 });
+    expect(checkSkills("• Triage nurse", nurse, 40, ["Triage"])).toMatchObject({ skillScore: 100, score: 47 });
+  });
+
+  it("doesn't let one or two shared skills decide the score", () => {
+    const developer = "• Built web apps with React, TypeScript, Figma, Jest and Docker";
+    expect(checkSkills(developer, "- Plan events with our designers in Figma", 30)).toMatchObject({ skillScore: 100, score: 38 });
+    expect(checkSkills(developer, "- React, TypeScript, Figma, Jest and Docker", 30)).toMatchObject({ skillScore: 100, score: 72 });
+    expect([0, 1, 5, 12].map(skillWeight)).toEqual([0, 0.12, 0.6, 0.6]);
   });
 });
 

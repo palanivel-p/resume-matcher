@@ -1,4 +1,4 @@
-import { RESUME_CHUNKS, THRESHOLDS, type CoverageStatus, type MatchResult } from "./match";
+import { RESUME_CHUNKS, THRESHOLDS, type CoverageStatus, type MatchResult, type SentenceResult } from "./match";
 import { locateSkills, type TextRange } from "./skills";
 import { collectChunks, extractBullets, looksLikeHeading, splitSentences, toParagraphs, type Paragraph } from "./text";
 
@@ -34,19 +34,37 @@ function cut(line: string, start: number, skills: TextRange[]): MarkedLine["part
   return parts;
 }
 
+/** Looks up how the best sentence in a paragraph of the résumé did for the job. */
+function resultFinder(match: MatchResult): (paragraph: Paragraph) => SentenceResult | undefined {
+  const results = new Map(match.sentences.map((result) => [result.sentence.toLowerCase(), result]));
+  return (paragraph) =>
+    collectChunks([paragraph], RESUME_CHUNKS)
+      .flatMap((sentence) => results.get(sentence.toLowerCase()) ?? [])
+      .sort((a, b) => b.similarity - a.similarity)
+      .at(0);
+}
+
+/** A line that can be rewritten, and how well it fits the job as it is. Null when it doesn't come close, or that's unclear. */
+export interface RatedLine {
+  text: string;
+  status: Exclude<CoverageStatus, "gap"> | null;
+}
+
+export function rateLines(lines: string[], match: MatchResult): RatedLine[] {
+  const find = resultFinder(match);
+  return lines.map((text) => {
+    const status = find({ text, bullet: true })?.status;
+    return { text, status: status === undefined || status === "gap" ? null : status };
+  });
+}
+
 /** The analysed résumé, line by line, with what each line does for one job. */
 export function markUpResume(resumeText: string, match: MatchResult): MarkedLine[] {
   const paragraphs = toParagraphs(resumeText);
   // Search the whole text at once: a line break can fall inside a skill, as in "GitHub" + "Actions".
   const skills = locateSkills(paragraphs.map((p) => p.text).join("\n"), match.matchedSkills);
-  const results = new Map(match.sentences.map((result) => [result.sentence.toLowerCase(), result]));
   const workLines = new Set(extractBullets(resumeText, Infinity));
-
-  const closest = (paragraph: Paragraph) =>
-    collectChunks([paragraph], RESUME_CHUNKS)
-      .flatMap((sentence) => results.get(sentence.toLowerCase()) ?? [])
-      .sort((a, b) => b.similarity - a.similarity)
-      .at(0);
+  const find = resultFinder(match);
 
   let start = 0;
   return paragraphs.map((paragraph) => {
@@ -56,7 +74,7 @@ export function markUpResume(resumeText: string, match: MatchResult): MarkedLine
 
     if (!bullet && looksLikeHeading(text)) return { kind: "heading", parts, status: null, requirement: null };
     const kind = bullet ? "bullet" : "text";
-    const result = closest(paragraph);
+    const result = find(paragraph);
     if (result && result.status !== "gap") return { kind, parts, status: result.status, requirement: result.requirement };
 
     const isWork = workLines.has(text) || splitSentences(text).some((sentence) => workLines.has(sentence));

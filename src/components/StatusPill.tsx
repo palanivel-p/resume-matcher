@@ -1,30 +1,13 @@
 import type { LineStatus } from "@/lib/markup";
-import type { CoverageStatus } from "@/lib/match";
 
-const STATUS: Record<CoverageStatus | LineStatus, { label: string; pill: string }> = {
-  strong: {
-    label: "Strong",
-    pill: "bg-emerald-50 text-emerald-800 ring-emerald-600/25 dark:bg-emerald-950/40 dark:text-emerald-300 dark:ring-emerald-400/25",
-  },
-  partial: {
-    label: "Partial",
-    pill: "bg-amber-50 text-amber-800 ring-amber-600/25 dark:bg-amber-950/40 dark:text-amber-300 dark:ring-amber-400/25",
-  },
-  gap: {
-    label: "Gap",
-    pill: "bg-rose-50 text-rose-800 ring-rose-600/25 dark:bg-rose-950/40 dark:text-rose-300 dark:ring-rose-400/25",
-  },
-  none: {
-    label: "No match",
-    pill: "bg-zinc-100 text-zinc-700 ring-zinc-500/25 dark:bg-zinc-800 dark:text-zinc-300 dark:ring-zinc-400/25",
-  },
+const STATUS: Record<LineStatus, { label: string; color: string }> = {
+  strong: { label: "Fits well", color: "bg-good-soft text-good" },
+  partial: { label: "Partly fits", color: "bg-part-soft text-part" },
+  none: { label: "No match", color: "bg-line text-soft" },
 };
 
-/** Says how well a requirement and the résumé fit together. */
-export function StatusPill({ status }: { status: CoverageStatus | LineStatus }) {
-  return (
-    <span className={`h-fit shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${STATUS[status].pill}`}>
-      {STATUS[status].label}
-    </span>
-  );
+/** Says how well a line of the résumé fits the job. */
+export function StatusPill({ status }: { status: LineStatus }) {
+  const { label, color } = STATUS[status];
+  return <span className={`h-fit min-w-19 shrink-0 rounded-md px-2 py-0.5 text-center text-xs font-semibold whitespace-nowrap ${color}`}>{label}</span>;
 }

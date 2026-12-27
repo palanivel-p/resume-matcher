@@ -1,15 +1,15 @@
 "use client";
 
-import { useId, useMemo, useState, type FormEvent, type MouseEvent } from "react";
+import { useId, useState, type FormEvent, type MouseEvent } from "react";
 import type { MatchResult } from "@/lib/match";
 import { addOwnSkills } from "@/lib/own-skills";
-import { suggestSkills } from "@/lib/suggest";
+import { Icon } from "./Icon";
 
 interface Props {
-  /** The job on screen. */
-  jobText: string;
-  /** Its match, which already counts these skills. */
+  /** The match with the job on screen, which already counts these skills. */
   result: MatchResult;
+  /** Names in the job post that look like skills, but don't count yet. */
+  suggestions: string[];
   skills: string[];
   onChange: (skills: string[]) => void;
 }
@@ -22,13 +22,12 @@ function effect(skill: string, { matchedSkills, missingSkills }: MatchResult): s
 }
 
 /** Where visitors add skills the dictionary doesn't have: typed, or picked from the names that stand out in the job post. */
-export function OwnSkills({ jobText, result, skills, onChange }: Props) {
+export function OwnSkills({ result, suggestions, skills, onChange }: Props) {
   const [input, setInput] = useState("");
   const [added, setAdded] = useState<string[]>([]);
   const [problems, setProblems] = useState<string[]>([]);
   const inputId = useId();
   const suggestionsId = useId();
-  const suggestions = useMemo(() => suggestSkills(jobText, skills), [jobText, skills]);
 
   function add(typed: string) {
     const update = addOwnSkills(skills, typed);
@@ -39,6 +38,7 @@ export function OwnSkills({ jobText, result, skills, onChange }: Props) {
 
   function submit(event: FormEvent) {
     event.preventDefault();
+    if (!input.trim()) return document.getElementById(inputId)?.focus();
     add(input);
     setInput("");
   }
@@ -55,15 +55,15 @@ export function OwnSkills({ jobText, result, skills, onChange }: Props) {
 
   return (
     <form onSubmit={submit} className="card">
-      <label htmlFor={inputId} className="text-lg font-semibold">
-        Add skills to check
-      </label>
-      <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-        If the job names a skill that isn&apos;t listed, add it here. It counts for every job and is saved in this browser.
+      <h2 className="text-lg font-bold">
+        <label htmlFor={inputId}>Add skills to check</label>
+      </h2>
+      <p className="mt-1 text-sm text-soft">
+        We know about 120 skills. If the job names another one, add it here and it counts from now on.
       </p>
       {suggestions.length > 0 && (
         <div className="mt-4">
-          <p id={suggestionsId} className="text-sm font-medium">
+          <p id={suggestionsId} className="text-sm font-semibold">
             Possible skills in this job post
           </p>
           <ul aria-labelledby={suggestionsId} className="mt-2 flex flex-wrap gap-2">
@@ -76,9 +76,10 @@ export function OwnSkills({ jobText, result, skills, onChange }: Props) {
                     moveFocus(event);
                     add(name);
                   }}
-                  className="rounded-full border border-dashed border-zinc-400 px-2.5 py-1 text-left text-sm wrap-anywhere text-zinc-700 transition-colors hover:border-solid hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 dark:border-zinc-600 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:focus-visible:outline-zinc-100"
+                  className="flex min-h-9 items-center gap-1.5 rounded-lg border border-dashed border-edge px-2.5 py-1 text-left text-sm font-medium wrap-anywhere transition-colors hover:border-brand hover:bg-brand-soft hover:text-brand-strong"
                 >
-                  + {name}
+                  <Icon name="plus" className="size-4 text-brand" />
+                  {name}
                 </button>
               </li>
             ))}
@@ -95,39 +96,42 @@ export function OwnSkills({ jobText, result, skills, onChange }: Props) {
           autoComplete="off"
           className="field py-2"
         />
-        <button type="submit" className="btn-secondary" disabled={!input.trim()}>
+        <button type="submit" className="btn-secondary">
           Add
         </button>
       </div>
       <div aria-live="polite">
         {notes.map((note) => (
-          <p key={note} className="mt-2 text-sm wrap-anywhere text-zinc-600 dark:text-zinc-400">
+          <p key={note} className="mt-2 text-sm wrap-anywhere text-soft">
             {note}
           </p>
         ))}
       </div>
       {skills.length > 0 && (
-        <ul aria-label="Skills you added" className="mt-3 flex flex-wrap gap-2">
-          {skills.map((skill) => (
-            <li
-              key={skill}
-              className="inline-flex items-center gap-1 rounded-full bg-zinc-50 py-1 pr-1 pl-2.5 text-sm wrap-anywhere text-zinc-700 ring-1 ring-zinc-500/20 ring-inset dark:bg-zinc-900 dark:text-zinc-300 dark:ring-zinc-400/20"
-            >
-              {skill}
-              <button
-                type="button"
-                aria-label={`Remove ${skill}`}
-                onClick={(event) => {
-                  moveFocus(event);
-                  onChange(skills.filter((s) => s !== skill));
-                }}
-                className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-200 hover:text-zinc-900 dark:hover:bg-zinc-700 dark:hover:text-zinc-100"
+        <>
+          <ul aria-label="Skills you added" className="mt-4 flex flex-wrap gap-2">
+            {skills.map((skill) => (
+              <li
+                key={skill}
+                className="inline-flex items-center gap-1 rounded-lg border border-line bg-sunken py-0.5 pr-0.5 pl-2.5 text-sm font-medium wrap-anywhere"
               >
-                ×
-              </button>
-            </li>
-          ))}
-        </ul>
+                {skill}
+                <button
+                  type="button"
+                  aria-label={`Remove ${skill}`}
+                  onClick={(event) => {
+                    moveFocus(event);
+                    onChange(skills.filter((s) => s !== skill));
+                  }}
+                  className="flex size-7 shrink-0 items-center justify-center rounded-md text-soft hover:bg-brand-soft hover:text-brand-strong"
+                >
+                  <Icon name="close" className="size-4" />
+                </button>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-sm text-faint">Saved in this browser, for every job you check.</p>
+        </>
       )}
     </form>
   );

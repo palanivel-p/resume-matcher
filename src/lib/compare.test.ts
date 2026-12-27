@@ -35,20 +35,21 @@ describe("rankJobs", () => {
 
 describe("withOwnSkills", () => {
   const OFFICE = "- Run web apps, Salesforce, SAP and Kubernetes";
-  const WEB = "- Build web apps with React and AWS";
+  const WEB = "- Build web apps with React, HL7 and FHIR";
+  const OWN = ["Salesforce", "SAP", "HL7", "FHIR"];
   const resume = `${RESUME}\n• Used web apps like Salesforce and SAP every day`;
   const summary = (jobs: RankedJob[]) => jobs.map(({ number, match }) => ({ number, skills: match.skillScore, score: match.score }));
 
   it("counts them in every job and ranks the jobs again", async () => {
     const jobs = await rankJobs(resume, [OFFICE, WEB], embed);
     expect(summary(jobs)).toEqual([
-      { number: 2, skills: 50, score: 70 },
-      { number: 1, skills: 0, score: 40 },
+      { number: 2, skills: 100, score: 100 },
+      { number: 1, skills: 0, score: 88 },
     ]);
-    const [first, second] = withOwnSkills(resume, jobs, ["Salesforce", "SAP"]);
+    const [first, second] = withOwnSkills(resume, jobs, OWN);
     expect(summary([first, second])).toEqual([
-      { number: 1, skills: 67, score: 80 },
-      { number: 2, skills: 50, score: 70 },
+      { number: 1, skills: 67, score: 88 },
+      { number: 2, skills: 33, score: 76 },
     ]);
     expect(first.match).toMatchObject({ matchedSkills: ["Salesforce", "SAP"], missingSkills: ["Kubernetes"] });
     expect(second.match.extraSkills).toEqual(["TypeScript", "Jest", "Salesforce", "SAP"]);
@@ -58,7 +59,7 @@ describe("withOwnSkills", () => {
     const jobs = await rankJobs(resume, [OFFICE, WEB], embed);
     expect(withOwnSkills(resume, jobs, [])).toEqual(jobs);
     const parts = (job: RankedJob) => [job.title, job.match.semanticScore, job.match.requirements, job.match.sentences];
-    expect(withOwnSkills(resume, jobs, ["Salesforce", "SAP"]).map(parts)).toEqual([jobs[1], jobs[0]].map(parts));
+    expect(withOwnSkills(resume, jobs, OWN).map(parts)).toEqual([jobs[1], jobs[0]].map(parts));
   });
 
   it("keeps jobs with the same score in the order of the form", async () => {

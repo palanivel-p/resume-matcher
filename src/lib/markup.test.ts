@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { markUpResume, type MarkedLine } from "./markup";
+import { markUpResume, rateLines, type MarkedLine } from "./markup";
 import { analyzeMatch, checkSkills } from "./match";
+import { extractBullets } from "./text";
 
 /** Stands in for the AI model: two sentences are close when both mention web apps, or both mention cooking. */
 const embed = async (texts: string[]) => texts.map((text) => [/web app/i.test(text) ? 1 : 0, /cook/i.test(text) ? 1 : 0]);
@@ -10,6 +11,26 @@ const JOB = "- Build web apps with React, TypeScript and GitHub Actions\n- Test 
 const markUp = async (resume: string, job = JOB) => markUpResume(resume, await analyzeMatch(resume, job, embed));
 const textOf = (line: MarkedLine) => line.parts.map((part) => part.text).join("");
 const skillsIn = (line: MarkedLine) => line.parts.filter((part) => part.skill).map((part) => part.text);
+
+describe("rateLines", () => {
+  it("says how well each line fits, and nothing about lines that don't come close", async () => {
+    const resume = "• Built web apps for 12 clients\n• Kept web app pages fast. Won a prize.\n• Cooked lunch for the whole team";
+    const partly = async (texts: string[]) => texts.map((text) => (/fast/.test(text) ? [0.4, 0.92] : /cook/i.test(text) ? [0, 1] : [1, 0]));
+    const lines = rateLines(extractBullets(resume), await analyzeMatch(resume, JOB, partly));
+    expect(lines).toEqual([
+      { text: "Built web apps for 12 clients", status: "strong" },
+      { text: "Kept web app pages fast. Won a prize.", status: "strong" }, // its best sentence counts
+      { text: "Cooked lunch for the whole team", status: null },
+    ]);
+  });
+
+  it("tells a line that partly fits from one that fits well", async () => {
+    const resume = "• Kept every page of the shop fast\n• Built web apps for 12 clients";
+    const partly = async (texts: string[]) => texts.map((text) => (/fast/.test(text) ? [0.4, 0.92] : [1, 0]));
+    const lines = rateLines(extractBullets(`${resume}\n• Another line about web apps`), await analyzeMatch(resume, JOB, partly));
+    expect(lines.map((line) => line.status)).toEqual(["partial", "strong", null]); // the last one wasn't compared
+  });
+});
 
 describe("markUpResume", () => {
   const RESUME = [

@@ -5,15 +5,32 @@ import { ImageResponse } from "next/og";
 /** The picture shown when someone shares a link to the app. Drawn once, at build time. */
 
 export const alt =
-  "How well does your résumé match the job? Resume Matcher shows an example score of 58 out of 100, a good match, with found and missing skills.";
+  "How well does your résumé match the job? Resume Matcher shows an example score of 57 out of 100, a good match, with skills that are on the résumé and skills that are missing.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-// next/og only ships Geist Regular; this is the weight the site uses for headings.
-const geistSemiBold = await readFile(join(process.cwd(), "assets/Geist-SemiBold.ttf"));
+const bold = await readFile(join(process.cwd(), "assets/SchibstedGrotesk-Bold.ttf"));
 
-// What the app shows for its own sample résumé and job post.
-const SCORE = 58;
+// The light colours from globals.css. This picture is drawn without a browser, so it can't read them from there.
+const COLORS = {
+  band: "#1a2660",
+  onBandSoft: "#c3cdf0",
+  marker: "#c6f29b",
+  onMarker: "#14240a",
+  paper: "#ffffff",
+  ink: "#141c33",
+  soft: "#46516c",
+  line: "#dbe2ee",
+  fair: "#4a6a00",
+  fairBar: "#6d9608",
+  good: "#0c6b43",
+  goodSoft: "#e2f6ea",
+  miss: "#ab2333",
+  missSoft: "#fdecee",
+};
+
+// What the app shows for its own example.
+const SCORE = 57;
 const SKILLS = [
   { name: "React", found: true },
   { name: "Figma", found: true },
@@ -21,23 +38,30 @@ const SKILLS = [
   { name: "Docker", found: false },
 ];
 
-const FOUND = { color: "#004f3b", background: "#ecfdf5", border: "2px solid #b1e4d1" };
-const MISSING = { color: "#7b3306", background: "#fffbeb", border: "2px solid #f8d9b0" };
+function Logo() {
+  return (
+    <svg width="60" height="60" viewBox="0 0 32 32">
+      <rect width="32" height="32" rx="8" fill="#3d5ce0" />
+      <path d="M8 8.75h16M8 23.25h10" stroke="#ffffff" strokeWidth="3" strokeLinecap="round" />
+      <rect x="5.5" y="12.5" width="21" height="7" rx="2" fill={COLORS.marker} />
+    </svg>
+  );
+}
 
 function ScoreRing() {
   const radius = 52;
   const circumference = 2 * Math.PI * radius;
   return (
-    <div style={{ display: "flex", position: "relative", width: 224, height: 224 }}>
-      <svg width="224" height="224" viewBox="0 0 120 120">
-        <circle cx="60" cy="60" r={radius} fill="none" stroke="#e4e4e7" strokeWidth="10" />
+    <div style={{ display: "flex", position: "relative", width: 228, height: 228 }}>
+      <svg width="228" height="228" viewBox="0 0 120 120">
+        <circle cx="60" cy="60" r={radius} fill="none" stroke={COLORS.line} strokeWidth="11" />
         <circle
           cx="60"
           cy="60"
           r={radius}
           fill="none"
-          stroke="#7ccf00"
-          strokeWidth="10"
+          stroke={COLORS.fairBar}
+          strokeWidth="11"
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={circumference * (1 - SCORE / 100)}
@@ -57,33 +81,33 @@ function ScoreRing() {
           justifyContent: "center",
         }}
       >
-        <div style={{ display: "flex", fontSize: 84, lineHeight: 1, letterSpacing: "-0.03em" }}>{SCORE}</div>
-        <div style={{ marginTop: 4, fontSize: 24, color: "#71717b" }}>out of 100</div>
+        <div style={{ display: "flex", fontSize: 88, lineHeight: 1, letterSpacing: "-0.02em" }}>{SCORE}</div>
+        <div style={{ marginTop: 4, fontSize: 23, color: COLORS.soft }}>out of 100</div>
       </div>
     </div>
   );
 }
 
 function SkillChip({ name, found }: { name: string; found: boolean }) {
+  const color = found ? COLORS.good : COLORS.miss;
   return (
     <div
       style={{
-        ...(found ? FOUND : MISSING),
         display: "flex",
         alignItems: "center",
         gap: 8,
-        padding: "6px 18px",
-        borderRadius: 999,
-        fontSize: 28,
+        padding: "7px 16px",
+        borderRadius: 12,
+        fontSize: 27,
+        color,
+        background: found ? COLORS.goodSoft : COLORS.missSoft,
       }}
     >
-      {found ? (
-        // Drawn rather than typed: Geist has no "✓", and next/og would download another font to show one.
+      {found && (
+        // Drawn rather than typed: the font has no "✓", and next/og would download another font to show one.
         <svg width="22" height="22" viewBox="0 0 24 24">
-          <path d="M4 13l5 5L20 6" fill="none" stroke={FOUND.color} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke={color} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
-      ) : (
-        <div>!</div>
       )}
       <div>{name}</div>
     </div>
@@ -101,18 +125,33 @@ export default function OpenGraphImage() {
           alignItems: "center",
           justifyContent: "space-between",
           padding: "0 72px",
-          background: "#fafafa",
-          color: "#18181b",
-          fontFamily: "Geist",
-          fontWeight: 600,
+          background: COLORS.band,
+          color: COLORS.paper,
+          fontFamily: "Schibsted Grotesk",
         }}
       >
-        <div style={{ display: "flex", flexDirection: "column", width: 620 }}>
-          <div style={{ fontSize: 34, color: "#007a55" }}>Resume Matcher</div>
-          <div style={{ marginTop: 20, fontSize: 78, lineHeight: 1.08, letterSpacing: "-0.035em" }}>
-            How well does your résumé match the job?
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 18, fontSize: 36 }}>
+            <Logo />
+            <div>Resume Matcher</div>
           </div>
-          <div style={{ marginTop: 32, fontSize: 30, color: "#52525c" }}>Free · Private · Runs in your browser</div>
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", marginTop: 44, fontSize: 80, lineHeight: 1.1 }}>
+            <div style={{ letterSpacing: "-0.02em" }}>How well does</div>
+            <div style={{ letterSpacing: "-0.02em" }}>your résumé</div>
+            <div
+              style={{
+                marginTop: 8,
+                marginLeft: -10,
+                padding: "0 10px",
+                letterSpacing: "-0.02em",
+                color: COLORS.onMarker,
+                background: COLORS.marker,
+              }}
+            >
+              match the job?
+            </div>
+          </div>
+          <div style={{ marginTop: 42, fontSize: 27, color: COLORS.onBandSoft }}>Free · No sign-up · Checked on your own device</div>
         </div>
 
         <div
@@ -120,16 +159,16 @@ export default function OpenGraphImage() {
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
-            width: 396,
-            padding: "40px 0",
-            background: "#ffffff",
-            border: "2px solid #e4e4e7",
+            width: 372,
+            padding: "42px 0",
+            background: COLORS.paper,
+            color: COLORS.ink,
             borderRadius: 32,
           }}
         >
           <ScoreRing />
-          <div style={{ marginTop: 20, fontSize: 40, color: "#497d00" }}>Good match</div>
-          <div style={{ marginTop: 24, display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 12, width: 320 }}>
+          <div style={{ marginTop: 20, fontSize: 42, color: COLORS.fair }}>Good match</div>
+          <div style={{ marginTop: 22, display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 12, width: 320 }}>
             {SKILLS.map((skill) => (
               <SkillChip key={skill.name} {...skill} />
             ))}
@@ -137,6 +176,6 @@ export default function OpenGraphImage() {
         </div>
       </div>
     ),
-    { ...size, fonts: [{ name: "Geist", data: geistSemiBold, weight: 600, style: "normal" }] },
+    { ...size, fonts: [{ name: "Schibsted Grotesk", data: bold, weight: 700, style: "normal" }] },
   );
 }

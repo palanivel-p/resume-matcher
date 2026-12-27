@@ -1,11 +1,13 @@
+import type { ReactNode } from "react";
 import type { MatchResult } from "@/lib/match";
+import { Icon } from "./Icon";
 
-function Chips({ skills, className, icon }: { skills: string[]; className: string; icon: string }) {
+function Chips({ skills, className, icon }: { skills: string[]; className: string; icon?: ReactNode }) {
   return (
-    <ul className="flex flex-wrap gap-2">
+    <ul className="mt-3 flex flex-wrap gap-2">
       {skills.map((skill) => (
-        <li key={skill} className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-sm wrap-anywhere ring-1 ring-inset ${className}`}>
-          <span aria-hidden="true">{icon}</span>
+        <li key={skill} className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-sm font-medium wrap-anywhere ${className}`}>
+          {icon}
           {skill}
         </li>
       ))}
@@ -16,58 +18,43 @@ function Chips({ skills, className, icon }: { skills: string[]; className: strin
 export function SkillsPanel({ result }: { result: MatchResult }) {
   const { matchedSkills, missingSkills, extraSkills } = result;
   return (
-    <section aria-labelledby="skills-heading" className="card space-y-5">
-      <h2 id="skills-heading" className="text-lg font-semibold">
-        Skills
+    <section aria-labelledby="skills-heading" className="card space-y-6">
+      <h2 id="skills-heading" className="text-xl font-bold">
+        Skills the job asks for
       </h2>
 
       <div>
-        <h3 className="mb-2 text-sm font-medium text-zinc-600 dark:text-zinc-400">
-          Missing from your résumé ({missingSkills.length})
-        </h3>
+        <h3 className="font-semibold">Missing from your résumé ({missingSkills.length})</h3>
         {missingSkills.length > 0 ? (
           <>
-            <Chips
-              skills={missingSkills}
-              icon="!"
-              className="bg-amber-50 text-amber-900 ring-amber-600/25 dark:bg-amber-950/40 dark:text-amber-200 dark:ring-amber-400/25"
-            />
-            <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
-              If you have used one of these, name it on your résumé: recruiters and screening software search for the exact words.
+            <p className="mt-1 text-sm text-soft">
+              Have you used one of these? Write it down with the same name. Recruiters and screening software often search for the exact words.
             </p>
+            <Chips skills={missingSkills} className="bg-miss-soft text-miss" />
           </>
         ) : (
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="mt-1 text-sm text-soft">
             {matchedSkills.length > 0
-              ? "None. Your résumé names every skill the job lists."
-              : "The job post doesn't name any skills we recognise."}
+              ? "None. Your résumé names every skill we found in the job post."
+              : "We found no skills that we know in this job post."}
           </p>
         )}
       </div>
 
       {matchedSkills.length > 0 && (
         <div>
-          <h3 className="mb-2 text-sm font-medium text-zinc-600 dark:text-zinc-400">On your résumé ({matchedSkills.length})</h3>
-          <Chips
-            skills={matchedSkills}
-            icon="✓"
-            className="bg-emerald-50 text-emerald-900 ring-emerald-600/25 dark:bg-emerald-950/40 dark:text-emerald-200 dark:ring-emerald-400/25"
-          />
+          <h3 className="font-semibold">On your résumé ({matchedSkills.length})</h3>
+          <Chips skills={matchedSkills} icon={<Icon name="check" className="size-4" />} className="bg-good-soft text-good" />
         </div>
       )}
 
       {extraSkills.length > 0 && (
-        <details className="group print:hidden">
-          <summary className="cursor-pointer text-sm font-medium text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100">
-            Other skills on your résumé ({extraSkills.length})
+        <details className="group border-t border-line pt-4 print:hidden">
+          <summary className="flex min-h-8 items-center gap-2 text-sm font-semibold text-soft hover:text-ink">
+            <Icon name="chevron" className="size-4 transition-transform group-open:rotate-180" />
+            On your résumé, but not in the job post ({extraSkills.length})
           </summary>
-          <div className="mt-2">
-            <Chips
-              skills={extraSkills}
-              icon="·"
-              className="bg-zinc-50 text-zinc-700 ring-zinc-500/20 dark:bg-zinc-900 dark:text-zinc-300 dark:ring-zinc-400/20"
-            />
-          </div>
+          <Chips skills={extraSkills} className="border border-line bg-sunken text-soft" />
         </details>
       )}
     </section>

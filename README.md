@@ -4,25 +4,26 @@
 
 **Live demo: [palanivel-resume-matcher.vercel.app](https://palanivel-resume-matcher.vercel.app)**
 
-![Resume Matcher results: three jobs ranked by how well they fit the résumé, then the best one in detail, with a score of 57 out of 100, "Good match", and the skills missing from the résumé](docs/screenshot.png)
+![The match report: three jobs ranked by how well they fit the résumé, then the best one in detail, with a score of 57 out of 100, "Good match", three next steps, and the skills missing from the résumé](docs/screenshot.png)
 
-*Results for the built-in sample résumé and job posts.*
+*The report for the built-in example.*
 
-Paste a job post and your résumé (or drop in a PDF or Word file) and get:
+Add your résumé (a PDF or Word file, or pasted text) and a job post, and get:
 
-- **A match score** that blends the skills the job names with how closely your experience matches each requirement.
+- **A match score** that blends the skills the job names with how closely your experience matches each requirement. After you've edited your résumé, it says how much the score has changed.
+- **What to do next**: up to three changes that would help most, each with a button that goes to the right place.
 - **Job comparison**: add up to five job posts to see which one fits best, and which missing skills come up most.
 - **Missing skills**, from a dictionary of about 120 tools and skills, plus any you add yourself. Names in the job post that look like other skills are suggested, one click away.
-- **Evidence for each requirement**: the sentence on your résumé that comes closest in meaning, or a clear "gap".
+- **Evidence for each requirement**: whether it's missing, partly shown or clearly shown, with the line of your résumé that comes closest in meaning.
 - **Your résumé, marked up for the job**: the skills it asks for are highlighted, and each line shows which requirement it supports, or that nothing in the job matches it.
-- **AI bullet rewrites** (optional): pick up to five bullets and get them reworded in the job's language. Any skill or number the AI adds or leaves out is pointed out.
+- **AI rewrites** (optional): pick up to five lines and get them reworded in the job's language. Any skill or number the AI adds or leaves out is pointed out.
 - **A report to keep**: print the results or save them as a PDF, named after the job.
 
 ![The sample résumé marked up for the best job: skills such as React, TypeScript, Jest and Figma are highlighted, and a note next to each line names the requirement it comes closest to](docs/resume-view.png)
 
-![The same results saved as a PDF, three pages: the ranking, score and skills; every requirement with the closest line of the résumé; and the résumé line by line](docs/report.png)
+![The first three pages of the same report saved as a PDF: the ranking, score and next steps; the skills and requirements; and the résumé line by line](docs/report.png)
 
-It costs **$0** to run, and the résumé is analysed **on the user's own device**.
+It costs **$0** to run, and the résumé is analysed **on the user's own device**. The page works on phones, in dark mode and with the keyboard, and neither a reload nor the Back button loses what someone has typed.
 
 ## How it works
 
@@ -38,14 +39,14 @@ flowchart LR
   EMB --> LINES["Closest requirement<br/>per résumé line"]
   SK --> SCORE["Match score"]
   EV --> SCORE
-  CV -. "selected bullets only" .-> API["/api/rewrite<br/>rate-limited"]
+  CV -. "chosen lines only" .-> API["/api/rewrite<br/>rate-limited"]
   API --> GROQ["Groq free tier<br/>gpt-oss-120b, strict JSON"]
 ```
 
 1. **Skills check (rule-based).** Each skill has spellings and word-boundary rules, so `Node.js`, `C#` and `CI/CD` are found, but "Java" isn't found inside "JavaScript", and "react quickly" doesn't count as React. Skills that visitors add are checked the same way; short acronyms such as IT have to match exactly, so "it" doesn't count. The page suggests what the dictionary misses: names with a capital letter, if the words around them speak of a skill, as in "experience with Salesforce" but not "join our Growth team". A suggestion doesn't count until the visitor adds it.
-2. **Meaning match (AI, in the browser).** [Transformers.js](https://github.com/huggingface/transformers.js) runs a 23 MB sentence-embedding model in a Web Worker. It loads in the background once someone adds a résumé or a job post, so it's usually ready when they click. Each job requirement is compared with every résumé sentence by cosine similarity. The thresholds for strong, partial and gap were tuned on real résumés against real and deliberately unrelated job posts. Read from the résumé's side, the same comparison gives the line-by-line view. There, a line is only called "No match" when nothing in the job comes near it; unclear lines are left unmarked.
-3. **Score.** 60% comes from skills the job names and 40% from requirement coverage. When the job names no known skills, coverage is used alone. With several jobs, each one is scored on its own and the best match is listed first.
-4. **Rewrite (AI, on the server).** The browser sends only the chosen bullets, the requirement lines and the missing skills to a Next.js route handler. That handler calls Groq with a strict JSON schema, so the answer always has the expected shape, and it validates the answer again with zod. The page then compares the skills and numbers in each rewrite with the original, because the model sometimes drops one.
+2. **Meaning match (AI, in the browser).** [Transformers.js](https://github.com/huggingface/transformers.js) runs a 23 MB sentence-embedding model in a Web Worker. It loads in the background once someone adds a résumé or a job post, so it's usually ready when they click. Each job requirement is compared with every résumé sentence by cosine similarity. The thresholds for clearly shown, partly shown and missing were tuned on real résumés against real and deliberately unrelated job posts. Read from the résumé's side, the same comparison gives the line-by-line view. There, a line is only called "No match" when nothing in the job comes near it; unclear lines are left unmarked.
+3. **Score.** Up to 60% comes from skills the job names, and the rest from requirement coverage. Skills get their full 60% only when the job names at least five that the dictionary knows. With fewer, they weigh less, so one shared word can't decide the score. In a check of the sample résumé against 90 real job posts from other professions that name one to six known skills, 16 scored "Good" or better without that rule and none do with it. With several jobs, each one is scored on its own and the best match is listed first.
+4. **Rewrite (AI, on the server).** The browser sends only the chosen lines, the job's requirements and the missing skills to a Next.js route handler. That handler calls Groq with a strict JSON schema, so the answer always has the expected shape, and it validates the answer again with zod. The page then compares the skills and numbers in each rewrite with the original, because the model sometimes drops one.
 
 ## Why it costs $0
 
@@ -61,7 +62,8 @@ The free AI plan has a daily request limit, so the route handler enforces its ow
 ## Privacy
 
 - The résumé is read and analysed in the browser. It is never uploaded.
-- Only the bullets someone chooses to rewrite are sent to the server, and from there to Groq. Groq doesn't keep API inputs by default. If you deploy this yourself, you can also turn on Zero Data Retention under Data Controls in the Groq console.
+- What someone types is kept in their browser tab, so a reload doesn't lose it. It stays there until they clear the form or close the tab.
+- Only the lines someone chooses to rewrite are sent to the server, together with what the job asks for, and from there to Groq. Groq doesn't keep API inputs by default. If you deploy this yourself, you can also turn on Zero Data Retention under Data Controls in the Groq console.
 - Skills someone adds are saved in their own browser, not on a server.
 - The API key stays on the server and never reaches the browser.
 
@@ -79,7 +81,7 @@ cp .env.example .env.local   # optional: add a free key from https://console.gro
 npm run dev
 ```
 
-Open http://localhost:3000 and click **Try with sample data**. Without a Groq key everything works except the rewrite button.
+Open http://localhost:3000 and click **See an example**. Without a Groq key everything works except the rewrite button.
 
 | Command | What it does |
 |---|---|
@@ -98,17 +100,23 @@ Open http://localhost:3000 and click **Try with sample data**. Without a Groq ke
 | `REWRITE_LIMIT_PER_USER` | No | `5` | Rewrites per visitor per day |
 | `REWRITE_LIMIT_GLOBAL` | No | `80` | Rewrites for the whole site per day |
 
+The site's address, the link to the source code and the author's name are in `src/lib/site.ts`. Change them there if you deploy your own copy.
+
 ## Project structure
 
 ```
 src/
   app/
-    page.tsx               Page layout
-    globals.css            Shared styles, and the layout of the printed report
+    page.tsx               The one page, put together from the components
+    globals.css            Colours for light and dark, shared styles, and the layout of the printed report
+    error.tsx              Shown if the page crashes
+    not-found.tsx          Shown for an unknown address
     opengraph-image.tsx    Picture shown when the link is shared
     api/rewrite/route.ts   Rate-limited proxy to Groq
-  components/              Input form and result panels
+  components/              The form, the report with its tabs, and the parts around them
   lib/
+    site.ts                The site's address, source code link and author
+    draft.ts               What's typed into the form: checks it, and keeps it over a reload
     skills.ts              Skill dictionary and matcher
     own-skills.ts          The skills a visitor adds, saved in the browser
     suggest.ts             Finds names in a job post that look like skills but aren't in the dictionary
@@ -116,6 +124,8 @@ src/
     match.ts               Scoring
     markup.ts              Marks up the résumé for one job, line by line
     compare.ts             Ranks several jobs, best match first
+    next-steps.ts          Picks the changes that would help most
+    report-step.ts         Makes the report a step of its own for the Back button
     resume-file.ts         Reads a PDF, Word or text file
     docx.ts                Turns a Word file into text, bullets included
     embedder.ts            Talks to the in-browser model's worker
@@ -127,7 +137,7 @@ src/
     embed.worker.ts        Runs the embedding model off the main thread
 ```
 
-The core logic in `src/lib` has unit tests next to it (`*.test.ts`). They cover the scoring, job ranking and résumé mark-up with a stand-in embedding model, the skills visitors add and the ones the page suggests, PDF line reassembly, reading Word files, the rate limiter, and the Groq client's error handling with a mocked `fetch`.
+The core logic in `src/lib` has unit tests next to it (`*.test.ts`). They cover the scoring, job ranking, résumé mark-up and next steps with a stand-in embedding model, the checks of the form, the Back button and reloads, the skills visitors add and the ones the page suggests, PDF line reassembly, reading Word files, the rate limiter, and the Groq client's error handling with a mocked `fetch`.
 
 ## Trade-offs and next steps
 

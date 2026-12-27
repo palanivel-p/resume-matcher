@@ -58,8 +58,13 @@ export const THRESHOLDS = {
   ceiling: 0.6,
 } as const;
 
-/** Weight of the skill score in the overall score; the rest comes from sentence coverage. */
+/** The most that skills can weigh in the overall score. The rest comes from sentence coverage. */
 const SKILL_WEIGHT = 0.6;
+/** A job that names fewer known skills than this says too little: one shared word would decide the score. */
+export const ENOUGH_SKILLS = 5;
+
+/** How much the skills weigh for a job that names this many of them, from 0 to 0.6. */
+export const skillWeight = (count: number) => SKILL_WEIGHT * Math.min(1, count / ENOUGH_SKILLS);
 
 /** How a résumé is cut into the sentences that get compared. */
 export const RESUME_CHUNKS = { minWords: 3 };
@@ -121,8 +126,8 @@ export function checkSkills(
   const extraSkills = [...resumeSkills].filter((s) => !jobSkills.includes(s));
   const skillScore = jobSkills.length > 0 ? Math.round((matchedSkills.length / jobSkills.length) * 100) : null;
 
-  const score =
-    skillScore === null ? semanticScore : Math.round(SKILL_WEIGHT * skillScore + (1 - SKILL_WEIGHT) * semanticScore);
+  const weight = skillWeight(jobSkills.length);
+  const score = Math.round(weight * (skillScore ?? 0) + (1 - weight) * semanticScore);
 
   return { score, verdict: verdictFor(score), skillScore, matchedSkills, missingSkills, extraSkills };
 }
@@ -130,7 +135,7 @@ export function checkSkills(
 export async function analyzeMatch(resumeText: string, jobText: string, embed: Embedder): Promise<MatchResult> {
   const requirements = extractRequirements(jobText);
   if (requirements.length === 0) {
-    throw new MatchInputError("Couldn't find any requirements in the job description. Paste the full job post.");
+    throw new MatchInputError("Couldn't find any requirements in the job post. Paste all of its text.");
   }
   const resumeChunks = splitIntoChunks(resumeText, RESUME_CHUNKS);
   if (resumeChunks.length === 0) {

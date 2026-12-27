@@ -1,31 +1,246 @@
 @import "tailwindcss";
 
-/* Dark colours are for screens only: on paper they'd be white text on white. */
-@custom-variant dark (@media screen and (prefers-color-scheme: dark));
-
+/*
+ * Colours are named after what they're for, so components don't have to know about dark mode.
+ * Every text colour has a contrast of at least 4.5 on the backgrounds it's used on.
+ */
 :root {
-  --background: #fafafa;
-  --foreground: #18181b;
+  color-scheme: light;
+
+  --page: #f2f5fa;
+  --paper: #ffffff;
+  --sunken: #f6f8fc;
+  --line: #dbe2ee;
+  --edge: #7f8ba6; /* borders of things to type in or click */
+
+  --ink: #141c33;
+  --soft: #46516c;
+  --faint: #626d88;
+
+  --brand: #2745c4;
+  --brand-strong: #1c338f;
+  --brand-soft: #e9eefc;
+  --on-brand: #ffffff;
+
+  --good: #0c6b43;
+  --good-soft: #e2f6ea;
+  --good-bar: #1c9a5f;
+  --fair: #4a6a00;
+  --fair-bar: #6d9608;
+  --part: #855000;
+  --part-soft: #fdf2db;
+  --part-bar: #c67c0b;
+  --miss: #ab2333;
+  --miss-soft: #fdecee;
+  --miss-bar: #d2394a;
+
+  /* The highlighter pen: words on a résumé that the job asks for. */
+  --marker: #c6f29b;
+  --on-marker: #14240a;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
+/* Dark colours are for screens only: on paper they'd be white text on white. */
 @media screen and (prefers-color-scheme: dark) {
   :root {
-    --background: #09090b;
-    --foreground: #f4f4f5;
+    color-scheme: dark;
+
+    --page: #0d1220;
+    --paper: #161d30;
+    --sunken: #111728;
+    --line: #29334c;
+    --edge: #63718f;
+
+    --ink: #e9edf7;
+    --soft: #aab5cd;
+    --faint: #8d99b3;
+
+    --brand: #93a9ff;
+    --brand-strong: #b4c4ff;
+    --brand-soft: #1f2b52;
+    --on-brand: #0d1220;
+
+    --good: #7ad9a6;
+    --good-soft: #12332a;
+    --good-bar: #3fb981;
+    --fair: #b8d765;
+    --fair-bar: #9cc23f;
+    --part: #f1c074;
+    --part-soft: #38290f;
+    --part-bar: #dd9a3c;
+    --miss: #ff9fa6;
+    --miss-soft: #41191f;
+    --miss-bar: #ee6a76;
+
+    --marker: #2f6a2c;
+    --on-marker: #effbe9;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans), system-ui, sans-serif;
+@theme inline {
+  --font-sans: var(--font-schibsted), system-ui, sans-serif;
+  /* For the words of a résumé, so they're easy to tell from ours. */
+  --font-serif: var(--font-source-serif), Georgia, serif;
+
+  --color-page: var(--page);
+  --color-paper: var(--paper);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-edge: var(--edge);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-faint: var(--faint);
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-soft: var(--brand-soft);
+  --color-on-brand: var(--on-brand);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-good-bar: var(--good-bar);
+  --color-fair: var(--fair);
+  --color-fair-bar: var(--fair-bar);
+  --color-part: var(--part);
+  --color-part-soft: var(--part-soft);
+  --color-part-bar: var(--part-bar);
+  --color-miss: var(--miss);
+  --color-miss-soft: var(--miss-soft);
+  --color-miss-bar: var(--miss-bar);
+  --color-marker: var(--marker);
+  --color-on-marker: var(--on-marker);
+
+  /* The top of the page is the same dark ink in both modes. */
+  --color-band: #1a2660;
+  --color-on-band: #ffffff;
+  --color-on-band-soft: #c3cdf0;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 1rem;
+  }
+
+  body {
+    background: var(--page);
+    color: var(--ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+
+  .bg-band :focus-visible {
+    outline-color: var(--color-on-band);
+  }
+
+  /* Headings that get the focus after a jump, so screen readers go on from there. They can't be clicked. */
+  [tabindex="-1"]:focus-visible {
+    outline: none;
+  }
+
+  /* The spaces between words get too narrow in big bold letters. */
+  h1,
+  h2 {
+    word-spacing: 0.06em;
+  }
+
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  /* The width of the page's content. */
+  .shell {
+    @apply mx-auto w-full max-w-6xl px-4 sm:px-6;
+  }
+
+  .card {
+    @apply rounded-2xl border border-line bg-paper p-5 shadow-xs sm:p-6 print:rounded-none print:border-0 print:p-0 print:shadow-none;
+  }
+
+  /* 16 pixels on phones: iPhones zoom in when someone taps a box with smaller text. */
+  .field {
+    @apply w-full rounded-xl border border-edge bg-paper p-3 text-base leading-relaxed text-ink placeholder:text-faint focus-visible:outline-offset-0 sm:text-sm sm:leading-relaxed;
+  }
+
+  .field[aria-invalid="true"] {
+    @apply border-miss-bar;
+  }
+
+  .btn-primary {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand px-5 text-base font-semibold text-on-brand transition-colors hover:bg-brand-strong disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .btn-secondary {
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-edge bg-paper px-4 text-sm font-semibold text-ink transition-colors hover:border-brand hover:text-brand disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .btn-ghost {
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold text-soft transition-colors hover:bg-brand-soft hover:text-brand-strong disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .link {
+    @apply font-semibold text-brand underline decoration-1 underline-offset-4 hover:text-brand-strong hover:decoration-2;
+  }
+
+  .marker {
+    background: var(--marker);
+    color: var(--on-marker);
+    border-radius: 2px;
+    padding-inline: 0.12em;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+
+  /* The one in the big title draws itself. It's always bright, and stays clear of the letters in the line above. */
+  .marker-title {
+    --marker: #c6f29b;
+    --on-marker: #14240a;
+    background: linear-gradient(transparent 8%, var(--marker) 8% 94%, transparent 94%) no-repeat 0 0 / 100% 100%;
+  }
+}
+
+/* Movement, for people who haven't turned it off. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .marker-title {
+    animation: draw 700ms cubic-bezier(0.3, 0.7, 0.3, 1) 250ms backwards;
+  }
+
+  .ring-drawn {
+    animation: ring 900ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .appear {
+    animation: appear 350ms ease-out;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+@keyframes draw {
+  from {
+    background-size: 0% 100%;
+    color: var(--color-on-band);
+  }
+}
+
+@keyframes ring {
+  from {
+    stroke-dashoffset: var(--ring);
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
 }
 
 /* With results on the page, printing it or saving it as a PDF gives a report: the results and nothing around them. */
@@ -58,31 +273,5 @@ body {
   /* A heading, and a text that introduces a list, stay on the same page as what follows. */
   .report :is(h2, h3, p:has(+ ul, + ol)) {
     break-after: avoid;
-  }
-}
-
-@layer components {
-  .card {
-    @apply rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-6 dark:border-zinc-800 dark:bg-zinc-900 print:rounded-none print:border-0 print:p-0 print:shadow-none;
-  }
-
-  .field {
-    @apply w-full resize-y rounded-xl border border-zinc-300 bg-white p-3 text-sm leading-relaxed text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-900/10 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:focus:border-zinc-300 dark:focus:ring-zinc-100/10;
-  }
-
-  .btn-primary {
-    @apply inline-flex items-center justify-center rounded-xl bg-zinc-900 px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-zinc-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-white dark:focus-visible:outline-zinc-100;
-  }
-
-  .btn-secondary {
-    @apply inline-flex items-center justify-center rounded-xl border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 disabled:cursor-not-allowed disabled:opacity-40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800 dark:focus-visible:outline-zinc-100;
-  }
-
-  .btn-ghost {
-    @apply inline-flex items-center justify-center rounded-xl px-3 py-2 text-sm font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:opacity-40 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100;
-  }
-
-  .link {
-    @apply font-medium text-zinc-700 underline decoration-zinc-300 underline-offset-4 hover:text-zinc-900 hover:decoration-zinc-500 dark:text-zinc-300 dark:decoration-zinc-600 dark:hover:text-white;
   }
 }

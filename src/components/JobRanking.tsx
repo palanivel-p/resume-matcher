@@ -1,5 +1,5 @@
 import { commonGaps, type RankedJob } from "@/lib/compare";
-import { tone } from "./ScoreSummary";
+import { tone } from "./ScoreRing";
 
 interface Props {
   /** Best match first. */
@@ -19,42 +19,35 @@ function summary({ number, match }: RankedJob): string {
 export function JobRanking({ jobs, shown, onShow }: Props) {
   const gaps = commonGaps(jobs).slice(0, 6);
   return (
-    <section aria-labelledby="ranking-heading" className="card">
-      <h2 id="ranking-heading" className="text-lg font-semibold">
+    <section aria-labelledby="ranking-heading">
+      <h2 id="ranking-heading" className="text-lg font-bold">
         Which job fits best
       </h2>
-      <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-        Best match first. <span className="print:hidden">Pick a job to see its details below.</span>
-      </p>
-
-      <ol className="mt-4 space-y-2">
+      <ol className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3 print:grid-cols-1 print:gap-2">
         {jobs.map((job) => (
           <li key={job.number}>
             <button
               type="button"
               aria-pressed={job.number === shown}
               onClick={() => onShow(job.number)}
-              className={`flex w-full items-center gap-4 rounded-xl border p-3 text-left transition-colors ${
-                job.number === shown
-                  ? "border-zinc-900 bg-zinc-50 dark:border-zinc-300 dark:bg-zinc-800/60"
-                  : "border-zinc-200 hover:bg-zinc-50 dark:border-zinc-800 dark:hover:bg-zinc-800/60"
+              className={`flex h-full w-full items-start gap-3.5 rounded-2xl border-2 bg-paper p-4 text-left transition-colors print:p-3 ${
+                job.number === shown ? "border-brand" : "border-line hover:border-edge"
               }`}
             >
-              <span className={`w-10 shrink-0 text-center text-2xl font-semibold tabular-nums ${tone(job.match.score).text}`}>
+              <span className={`min-w-9 shrink-0 text-center text-3xl leading-8 font-extrabold tabular-nums ${tone(job.match.score).text}`}>
                 {job.match.score}
               </span>
               <span className="min-w-0">
-                <span className="line-clamp-2 font-medium">{job.title}</span>
-                <span className="block text-sm text-zinc-600 dark:text-zinc-400">{summary(job)}</span>
+                <span className="line-clamp-2 font-semibold wrap-anywhere print:line-clamp-none">{job.title}</span>
+                <span className="mt-0.5 block text-sm text-soft">{summary(job)}</span>
               </span>
             </button>
           </li>
         ))}
       </ol>
-
       {gaps.length > 0 && (
-        <p className="mt-4 text-sm wrap-anywhere text-zinc-600 dark:text-zinc-400">
-          <span className="font-medium text-zinc-900 dark:text-zinc-100">Missing skills that come up most:</span>{" "}
+        <p className="mt-3 text-sm wrap-anywhere text-soft">
+          <span className="font-semibold text-ink">Missing skills that come up most:</span>{" "}
           {gaps.map(({ skill, count }) => `${skill} (${count} jobs)`).join(", ")}
         </p>
       )}

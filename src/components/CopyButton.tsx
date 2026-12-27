@@ -1,23 +1,30 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Icon } from "./Icon";
 
-export function CopyButton({ text, label = "Copy" }: { text: string; label?: string }) {
-  const [copied, setCopied] = useState(false);
+export function CopyButton({ text }: { text: string }) {
+  const [state, setState] = useState<"ready" | "copied" | "failed">("ready");
 
   useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), 1500);
+    if (state === "ready") return;
+    const timer = setTimeout(() => setState("ready"), 2000);
     return () => clearTimeout(timer);
-  }, [copied]);
+  }, [state]);
 
   return (
     <button
       type="button"
-      onClick={() => navigator.clipboard.writeText(text).then(() => setCopied(true))}
-      className="btn-secondary px-2.5 py-1 text-xs print:hidden"
+      onClick={() =>
+        navigator.clipboard.writeText(text).then(
+          () => setState("copied"),
+          () => setState("failed"),
+        )
+      }
+      className="btn-secondary shrink-0 px-3 print:hidden"
     >
-      {copied ? "Copied ✓" : label}
+      <Icon name={state === "copied" ? "check" : "copy"} className="size-4" />
+      <span aria-live="polite">{{ ready: "Copy", copied: "Copied", failed: "Couldn't copy" }[state]}</span>
     </button>
   );
 }

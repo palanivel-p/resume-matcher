@@ -1,68 +1,84 @@
-"use client";
+import type { CoverageStatus, MatchResult, RequirementResult } from "@/lib/match";
 
-import { useState } from "react";
-import type { CoverageStatus, MatchResult } from "@/lib/match";
-import { PillButton } from "./PillButton";
-import { StatusPill } from "./StatusPill";
+interface Group {
+  status: CoverageStatus;
+  title: string;
+  help: string;
+  color: string;
+}
 
-type Filter = "all" | CoverageStatus;
+/** The ones that need work come first. */
+const GROUPS: Group[] = [
+  {
+    status: "gap",
+    title: "Missing",
+    help: "Nothing on your résumé clearly shows these. If you have the experience, add a line about it.",
+    color: "bg-miss-bar",
+  },
+  {
+    status: "partial",
+    title: "Partly shown",
+    help: "One of your lines comes close. Say it in the job's own words to make it clear.",
+    color: "bg-part-bar",
+  },
+  {
+    status: "strong",
+    title: "Clearly shown",
+    help: "Your résumé already covers these. Leave those lines as they are.",
+    color: "bg-good-bar",
+  },
+];
+
+function Requirement({ item }: { item: RequirementResult }) {
+  return (
+    <li className="grid gap-x-8 gap-y-1.5 border-t border-line py-3 lg:grid-cols-2 print:grid-cols-2">
+      <p className="wrap-anywhere">{item.requirement}</p>
+      {item.status !== "gap" && item.evidence && (
+        <p className="border-l-3 border-line pl-3 wrap-anywhere text-soft">
+          <span className="block text-xs text-faint lg:sr-only print:hidden">On your résumé</span>
+          <span className="font-serif">{item.evidence}</span>
+        </p>
+      )}
+    </li>
+  );
+}
 
 export function RequirementsPanel({ result }: { result: MatchResult }) {
-  const [filter, setFilter] = useState<Filter>("all");
-  const count = (status: CoverageStatus) => result.requirements.filter((r) => r.status === status).length;
-  const filters: { value: Filter; label: string; count: number }[] = [
-    { value: "all", label: "All", count: result.requirements.length },
-    { value: "gap", label: "Gaps", count: count("gap") },
-    { value: "partial", label: "Partial", count: count("partial") },
-    { value: "strong", label: "Strong", count: count("strong") },
-  ];
-  const isShown = (status: CoverageStatus) => filter === "all" || filter === status;
-
   return (
     <section aria-labelledby="requirements-heading" className="card">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="requirements-heading" className="text-lg font-semibold">
-          Requirement by requirement
-        </h2>
-        <div role="group" aria-label="Filter requirements" className="flex flex-wrap gap-1.5 print:hidden">
-          {filters.map(({ value, label, count }) => (
-            <PillButton key={value} pressed={filter === value} onClick={() => setFilter(value)}>
-              {label} <span className="tabular-nums opacity-70">{count}</span>
-            </PillButton>
-          ))}
-        </div>
-      </div>
-      <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-        For each line of the job post, the sentence on your résumé that comes closest in meaning.
+      <h2 id="requirements-heading" className="text-xl font-bold">
+        Requirement by requirement
+      </h2>
+      <p className="mt-1 text-sm text-soft">
+        We compare each line of the job post with your résumé, by meaning. A small AI does this, so it can be wrong about a line.
       </p>
-
-      {/* The filter only hides items on screen: a printed report is always complete.
-          Every item after the first one shown has a line above it. */}
-      <ul className="mt-4">
-        {result.requirements.map((item) => (
-          <li
-            key={item.requirement}
-            className={`gap-3 border-zinc-200 py-3 dark:border-zinc-800 [li:not(.hidden)~&]:border-t print:not-first:border-t ${
-              isShown(item.status) ? "flex" : "hidden print:flex"
-            }`}
-          >
-            <StatusPill status={item.status} />
-            <div className="min-w-0 wrap-anywhere">
-              <p className="text-sm font-medium">{item.requirement}</p>
-              {item.evidence && item.status !== "gap" ? (
-                <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-                  <span className="text-zinc-500">Your résumé: </span>“{item.evidence}”
-                </p>
-              ) : (
-                <p className="mt-1 text-sm text-zinc-500">Nothing on your résumé clearly shows this yet.</p>
-              )}
-            </div>
-          </li>
-        ))}
-        {!result.requirements.some((r) => isShown(r.status)) && (
-          <li className="py-3 text-sm text-zinc-500 print:hidden">No requirements in this group.</li>
-        )}
-      </ul>
+      {GROUPS.map(({ status, title, help, color }) => {
+        const items = result.requirements.filter((r) => r.status === status);
+        if (items.length === 0) return null;
+        return (
+          <div key={status} className="mt-7">
+            <h3 className="flex items-center gap-2.5 text-lg font-bold">
+              <span aria-hidden="true" className={`size-3 rounded-full ${color}`} />
+              {title} ({items.length})
+            </h3>
+            <p className="mt-0.5 mb-3 text-sm text-soft">{help}</p>
+            {status !== "gap" && (
+              <div
+                aria-hidden="true"
+                className="hidden grid-cols-2 gap-x-8 pb-1.5 text-xs font-semibold text-faint lg:grid print:grid"
+              >
+                <span>The job asks for</span>
+                <span className="pl-4">On your résumé</span>
+              </div>
+            )}
+            <ul className="text-sm sm:text-base print:text-sm">
+              {items.map((item) => (
+                <Requirement key={item.requirement} item={item} />
+              ))}
+            </ul>
+          </div>
+        );
+      })}
     </section>
   );
 }
