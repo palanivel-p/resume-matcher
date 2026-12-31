@@ -29,9 +29,11 @@ function pickLines(lines: RatedLine[]): Set<number> {
 
 const count = (n: number) => `${n} ${n === 1 ? "line" : "lines"}`;
 
-/** Points out skills and numbers the AI added or lost, so nothing untrue ends up on a résumé. */
-function ChangeNote({ original, rewritten, ownSkills }: RewriteItem & Pick<Props, "ownSkills">) {
-  const { added, dropped } = compareRewrite(original, rewritten, ownSkills);
+type CheckProps = Pick<Props, "ownSkills" | "requirements">;
+
+/** Points out what the AI added or lost, so nothing untrue ends up on a résumé. */
+function ChangeNote({ original, rewritten, ...check }: RewriteItem & CheckProps) {
+  const { added, dropped } = compareRewrite(original, rewritten, check);
   if (added.length === 0 && dropped.length === 0) return null;
   return (
     <p className="mt-3 flex gap-2 rounded-lg bg-part-soft px-3 py-2 text-sm text-part">
@@ -45,14 +47,14 @@ function ChangeNote({ original, rewritten, ownSkills }: RewriteItem & Pick<Props
   );
 }
 
-function Rewrite({ item, ownSkills }: { item: RewriteItem; ownSkills: string[] }) {
+function Rewrite({ item, ...check }: { item: RewriteItem } & CheckProps) {
   return (
     <li className="rounded-xl border border-line p-4 sm:p-5">
       <p className="text-xs font-semibold text-faint">Before</p>
       <p className="font-serif wrap-anywhere text-soft">{item.original}</p>
       <p className="mt-3 text-xs font-semibold text-good">After</p>
       <p className="font-serif text-lg leading-snug font-semibold wrap-anywhere">{item.rewritten}</p>
-      <ChangeNote {...item} ownSkills={ownSkills} />
+      <ChangeNote {...item} {...check} />
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
         <p className="min-w-0 flex-1 basis-60 text-sm wrap-anywhere text-soft">{item.reason}</p>
         <CopyButton text={item.rewritten} />
@@ -137,8 +139,8 @@ export function RewritePanel({ lines, requirements, missingSkills, ownSkills }: 
         <span className="hidden print:inline">Lines rewritten for this job</span>
       </h2>
       <p className="mt-1 max-w-3xl text-sm text-soft print:hidden">
-        AI puts the lines you pick into the job&apos;s own words. It&apos;s told not to invent anything, and we point out every skill
-        or number that changed. For this, those lines and what the job asks for are sent to Groq, an AI service that doesn&apos;t keep
+        AI rewords the lines you pick to suit the job. It&apos;s told not to invent anything, and we point out skills, numbers and
+        claims that don&apos;t match your original. For this, those lines and what the job asks for are sent to Groq, an AI service that doesn&apos;t keep
         them by default.
       </p>
 
@@ -219,7 +221,7 @@ export function RewritePanel({ lines, requirements, missingSkills, ownSkills }: 
             <p className="font-semibold">Read each line before you use it: everything in it has to be true.</p>
             <ul className="mt-3 space-y-4">
               {rewrites.map((item) => (
-                <Rewrite key={item.original} item={item} ownSkills={ownSkills} />
+                <Rewrite key={item.original} item={item} ownSkills={ownSkills} requirements={requirements} />
               ))}
             </ul>
           </div>

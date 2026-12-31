@@ -42,7 +42,7 @@ export function buildGroqBody(request: RewriteRequest, model: string) {
     response_format: STRICT_SCHEMA_MODELS.has(model)
       ? { type: "json_schema", json_schema: { name: "bullet_rewrites", strict: true, schema: REWRITE_JSON_SCHEMA } }
       : { type: "json_object" },
-    temperature: 0.6,
+    temperature: 0.2, // low, so the rewrites stay close to the original
     max_completion_tokens: 2048,
     // Low reasoning effort keeps each request well inside the free plan's 8K tokens-per-minute limit.
     ...(isGptOss ? { reasoning_effort: "low", include_reasoning: false } : {}),
