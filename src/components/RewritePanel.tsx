@@ -5,6 +5,7 @@ import { flushSync } from "react-dom";
 import type { RatedLine } from "@/lib/markup";
 import { REWRITE_LIMITS, type RewriteItem, type RewriteResponse, type RewriteStatus } from "@/lib/rewrite";
 import { compareRewrite } from "@/lib/rewrite-check";
+import { countStep } from "@/lib/visits";
 import { CopyButton } from "./CopyButton";
 import { Icon, Spinner } from "./Icon";
 import { StatusPill } from "./StatusPill";
@@ -120,6 +121,7 @@ export function RewritePanel({ lines, requirements, missingSkills, ownSkills }: 
         return;
       }
       const { rewrites } = body;
+      countStep("rewrite");
       flushSync(() => setRewrites(rewrites));
       results.current?.scrollIntoView({ block: "nearest" }); // on a phone they'd be below the screen
     } catch {

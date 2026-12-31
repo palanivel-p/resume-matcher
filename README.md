@@ -65,11 +65,12 @@ The free AI plan has a daily request limit, so the route handler enforces its ow
 - What someone types is kept in their browser tab, so a reload doesn't lose it. It stays there until they clear the form or close the tab.
 - Only the lines someone chooses to rewrite are sent to the server, together with what the job asks for, and from there to Groq. Groq doesn't keep API inputs by default. If you deploy this yourself, you can also turn on Zero Data Retention under Data Controls in the Groq console.
 - Skills someone adds are saved in their own browser, not on a server.
+- Visits are counted without cookies by [Vercel Web Analytics](https://vercel.com/docs/analytics/privacy-policy): the page, the site that led there, the rough location, and the device and browser. The steps `/report`, `/example` and `/rewrite` are counted as pages. Nothing someone types is sent, and anything after "?" or "#" in the address is removed first. Only the live site counts.
 - The API key stays on the server and never reaches the browser.
 
 ## Tech stack
 
-Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · Transformers.js · pdf.js · fflate · zod · Groq API · Vitest · GitHub Actions
+Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · Transformers.js · pdf.js · fflate · zod · Groq API · Vercel Web Analytics · Vitest · GitHub Actions
 
 ## Run it locally
 
@@ -131,6 +132,7 @@ src/
     embedder.ts            Talks to the in-browser model's worker
     rewrite.ts             Request and response rules, prompt, output parsing
     rewrite-check.ts       Compares a rewrite with its original
+    visits.ts              Counts visits and steps, without cookies
     groq.ts                Groq client (server only)
     rate-limit.ts          Daily per-visitor and global limits
   workers/

@@ -6,6 +6,7 @@ import { EMPTY_DRAFT, type Draft } from "@/lib/draft";
 import { loadOwnSkills, saveOwnSkills } from "@/lib/own-skills";
 import { enterReportStep, leaveReportStep, watchSteps } from "@/lib/report-step";
 import { SAMPLE_RESUME } from "@/lib/sample";
+import { countStep } from "@/lib/visits";
 import { InputCard } from "./InputCard";
 import { Report, type Analysis } from "./Report";
 
@@ -54,6 +55,7 @@ export function ResumeMatcher({ intro, preview }: Props) {
     setEditing(false);
     setShowReport(true);
     enterReportStep();
+    countStep(isExample ? "example" : "report");
   }
 
   function showForm(open: boolean) {

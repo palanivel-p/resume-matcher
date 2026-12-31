@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Schibsted_Grotesk, Source_Serif_4 } from "next/font/google";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
+import { VisitCount } from "@/components/VisitCount";
 import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
@@ -37,6 +38,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <SiteHeader />
         {children}
         <SiteFooter />
+        {/* Only on the live site: test runs and previews don't count. */}
+        {process.env.VERCEL_ENV === "production" && <VisitCount />}
       </body>
     </html>
   );

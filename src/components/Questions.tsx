@@ -43,6 +43,11 @@ const QUESTIONS: { question: string; answer: ReactNode }[] = [
       "PDF, Word (.docx) and plain text, up to 5 MB. A scanned résumé is a picture without any text, so paste the text instead.",
   },
   {
+    question: "Do you track visitors?",
+    answer:
+      "We only count visits, without cookies. For each visit we see which part of the app was used, the site that led here, the rough location, and the type of device and browser. Nothing you type or upload is part of it.",
+  },
+  {
     question: "What does it cost?",
     answer:
       "Nothing, and you can check as many jobs as you like. Only the AI rewrites have a limit of a few a day, so they stay free for everyone.",
