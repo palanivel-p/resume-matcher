@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findSkills, knownSkill, locateSkills } from "./skills";
+import { findSkills, knownSkill, locateSkills, SKILLS } from "./skills";
 
 describe("findSkills", () => {
   it("finds skills whose names contain punctuation", () => {
@@ -34,6 +34,24 @@ describe("findSkills", () => {
     expect(findSkills("React, react.js and ReactJS")).toEqual(["React"]);
   });
 
+  it("knows skills from outside software", () => {
+    expect(findSkills("Handled cash, stock control and customer service in a shop")).toEqual(["Customer service", "Cash handling", "Inventory management"]);
+    expect(findSkills("Registered nurse: wound care, vital signs and EHR notes")).toEqual(["Nursing", "Electronic health records", "Vital signs", "Wound care"]);
+    expect(findSkills("Month-end reconciliations in Xero and SAP under IFRS")).toEqual(["Xero", "SAP", "Reconciliation", "IFRS"]);
+  });
+
+  it("doesn't take the small print of a job post for skills", () => {
+    const smallPrint = "Our Talent Acquisition team handles your data under the GDPR. Follow us on social media. We reshape logistics.";
+    expect(findSkills(smallPrint)).toEqual([]);
+    expect(findSkills("The after effects of a workday, and an illustrator of children's books")).toEqual([]);
+  });
+
+  it("has every skill and spelling only once", () => {
+    const spellings = SKILLS.flatMap(({ aliases = [], exactCase = [] }) => [...new Set([...aliases, ...exactCase].map((s) => s.toLowerCase()))]);
+    expect(spellings.filter((s, i) => spellings.indexOf(s) !== i)).toEqual([]);
+    expect(new Set(SKILLS.map(({ name }) => name)).size).toBe(SKILLS.length);
+  });
+
   it("finds a name with a slash in it", () => {
     expect(findSkills("Plan and run A/B tests")).toEqual(["A/B testing"]);
   });
@@ -41,20 +59,20 @@ describe("findSkills", () => {
 
 describe("findSkills with a visitor's own skills", () => {
   it("finds them as written, in any capitalisation", () => {
-    expect(findSkills("Daily work in SALESFORCE, power-apps and SQL", ["Salesforce", "Power Apps"])).toEqual([
+    expect(findSkills("Daily work in PIPEDRIVE, power-apps and SQL", ["Pipedrive", "Power Apps"])).toEqual([
       "SQL",
-      "Salesforce",
+      "Pipedrive",
       "Power Apps",
     ]);
   });
 
   it("doesn't find them inside a longer word", () => {
-    expect(findSkills("Presales and salesforces", ["Sales", "Salesforce"])).toEqual([]);
+    expect(findSkills("Presales and pipedrives", ["Sales", "Pipedrive"])).toEqual([]);
   });
 
   it("only finds short names in capitals when they're written that way", () => {
-    expect(findSkills("Keep it safe and send us a sap", ["IT", "SAFe", "US", "SAP"])).toEqual([]);
-    expect(findSkills("IT support for SAP in a SAFe team", ["IT", "SAFe", "SAP"])).toEqual(["IT", "SAFe", "SAP"]);
+    expect(findSkills("Keep it safe and send us a spss", ["IT", "SAFe", "US", "SPSS"])).toEqual([]);
+    expect(findSkills("IT support for SPSS in a SAFe team", ["IT", "SAFe", "SPSS"])).toEqual(["IT", "SAFe", "SPSS"]);
     expect(findSkills("Lean and miro boards", ["lean", "Miro"])).toEqual(["lean", "Miro"]);
   });
 
@@ -83,7 +101,7 @@ describe("knownSkill", () => {
 
   it("doesn't mistake a longer name for the skill inside it", () => {
     expect(knownSkill("React Testing Library")).toBeNull();
-    expect(knownSkill("Salesforce")).toBeNull();
+    expect(knownSkill("Pipedrive")).toBeNull();
   });
 });
 
@@ -105,7 +123,7 @@ describe("locateSkills", () => {
   });
 
   it("looks for a name that isn't in the dictionary as it's written", () => {
-    expect(found("Salesforce, React and salesforce", ["Salesforce"])).toEqual(["Salesforce", "salesforce"]);
+    expect(found("Pipedrive, React and pipedrive", ["Pipedrive"])).toEqual(["Pipedrive", "pipedrive"]);
   });
 
   it("joins mentions that overlap", () => {

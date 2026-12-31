@@ -59,7 +59,7 @@ export function OwnSkills({ result, suggestions, skills, onChange }: Props) {
         <label htmlFor={inputId}>Add skills to check</label>
       </h2>
       <p className="mt-1 text-sm text-soft">
-        We know about 120 skills. If the job names another one, add it here and it counts from now on.
+        We know more than 230 skills. If the job names another one, add it here and it counts from now on.
       </p>
       {suggestions.length > 0 && (
         <div className="mt-4">
@@ -91,7 +91,7 @@ export function OwnSkills({ result, suggestions, skills, onChange }: Props) {
           id={inputId}
           value={input}
           onChange={(event) => setInput(event.target.value)}
-          placeholder="e.g. Salesforce, SAP"
+          placeholder="e.g. Pipedrive, SPSS"
           maxLength={300}
           autoComplete="off"
           className="field py-2"

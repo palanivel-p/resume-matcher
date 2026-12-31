@@ -13,7 +13,7 @@ Add your résumé (a PDF or Word file, or pasted text) and a job post, and get:
 - **A match score** that blends the skills the job names with how closely your experience matches each requirement. After you've edited your résumé, it says how much the score has changed.
 - **What to do next**: up to three changes that would help most, each with a button that goes to the right place.
 - **Job comparison**: add up to five job posts to see which one fits best, and which missing skills come up most.
-- **Missing skills**, from a dictionary of about 120 tools and skills, plus any you add yourself. Names in the job post that look like other skills are suggested, one click away.
+- **Missing skills**, from a dictionary of more than 230 tools and skills (software, data, sales, marketing, finance, office work, health care, teaching, warehouses and shops), plus any you add yourself. Names in the job post that look like other skills are suggested, one click away.
 - **Evidence for each requirement**: whether it's missing, partly shown or clearly shown, with the line of your résumé that comes closest in meaning.
 - **Your résumé, marked up for the job**: the skills it asks for are highlighted, and each line shows which requirement it supports, or that nothing in the job matches it.
 - **AI rewrites** (optional): pick up to five lines and get them reworded in the job's language. Skills, numbers and claims the AI adds or leaves out are pointed out, and each line comes with a tip for this job.
@@ -43,7 +43,7 @@ flowchart LR
   API --> GROQ["Groq free tier<br/>gpt-oss-120b, strict JSON"]
 ```
 
-1. **Skills check (rule-based).** Each skill has spellings and word-boundary rules, so `Node.js`, `C#` and `CI/CD` are found, but "Java" isn't found inside "JavaScript", and "react quickly" doesn't count as React. Skills that visitors add are checked the same way; short acronyms such as IT have to match exactly, so "it" doesn't count. The page suggests what the dictionary misses: names with a capital letter, if the words around them speak of a skill, as in "experience with Salesforce" but not "join our Growth team". A suggestion doesn't count until the visitor adds it.
+1. **Skills check (rule-based).** Each skill has spellings and word-boundary rules, so `Node.js`, `C#` and `CI/CD` are found, but "Java" isn't found inside "JavaScript", and "react quickly" doesn't count as React. Skills that visitors add are checked the same way; short acronyms such as IT have to match exactly, so "it" doesn't count. The page suggests what the dictionary misses: names with a capital letter, if the words around them speak of a skill, as in "experience with Pipedrive" but not "join our Growth team". A suggestion doesn't count until the visitor adds it.
 2. **Meaning match (AI, in the browser).** [Transformers.js](https://github.com/huggingface/transformers.js) runs a 23 MB sentence-embedding model in a Web Worker. It loads in the background once someone adds a résumé or a job post, so it's usually ready when they click. Each job requirement is compared with every résumé sentence by cosine similarity. The thresholds for clearly shown, partly shown and missing were tuned on real résumés against real and deliberately unrelated job posts. Read from the résumé's side, the same comparison gives the line-by-line view. There, a line is only called "No match" when nothing in the job comes near it; unclear lines are left unmarked.
 3. **Score.** Up to 60% comes from skills the job names, and the rest from requirement coverage. Skills get their full 60% only when the job names at least five that the dictionary knows. With fewer, they weigh less, so one shared word can't decide the score. In a check of the sample résumé against 90 real job posts from other professions that name one to six known skills, 16 scored "Good" or better without that rule and none do with it. With several jobs, each one is scored on its own and the best match is listed first.
 4. **Rewrite (AI, on the server).** The browser sends only the chosen lines, the job's requirements and the missing skills to a Next.js route handler. That handler calls Groq with a strict JSON schema, so the answer always has the expected shape, and it validates the answer again with zod. The prompt allows only what the original line says. Because a model doesn't always obey, the page then compares each rewrite with its original and points out skills or numbers that changed, claims copied from the job post ("safe, evidence-based"), boasts ("successfully"), "built" where the original only used something, and shared work turned into solo work ("helped plan" to "planned"). In a check of 40 rewrites, the stricter prompt cut those with a warning from 9 to 4. The comparison can't catch everything, so the page also asks people to read each line.
@@ -101,7 +101,7 @@ Open http://localhost:3000 and click **See an example**. Without a Groq key ever
 | `REWRITE_LIMIT_PER_USER` | No | `5` | Rewrites per visitor per day |
 | `REWRITE_LIMIT_GLOBAL` | No | `80` | Rewrites for the whole site per day |
 
-The site's address, the link to the source code and the author's name are in `src/lib/site.ts`. Change them there if you deploy your own copy.
+The site's address and the author's name and link are in `src/lib/site.ts`. Change them there if you deploy your own copy.
 
 ## Project structure
 
@@ -116,7 +116,7 @@ src/
     api/rewrite/route.ts   Rate-limited proxy to Groq
   components/              The form, the report with its tabs, and the parts around them
   lib/
-    site.ts                The site's address, source code link and author
+    site.ts                The site's address and author
     draft.ts               What's typed into the form: checks it, and keeps it over a reload
     skills.ts              Skill dictionary and matcher
     own-skills.ts          The skills a visitor adds, saved in the browser

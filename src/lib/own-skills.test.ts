@@ -3,8 +3,8 @@ import { addOwnSkills, loadOwnSkills, OWN_SKILL_LIMITS, saveOwnSkills } from "./
 
 describe("addOwnSkills", () => {
   it("adds one skill, or several with commas between them", () => {
-    expect(addOwnSkills([], "  Salesforce ")).toEqual({ skills: ["Salesforce"], added: ["Salesforce"], problems: [] });
-    expect(addOwnSkills(["Salesforce"], "SAP,  Power   Apps, ").skills).toEqual(["Salesforce", "SAP", "Power Apps"]);
+    expect(addOwnSkills([], "  Pipedrive ")).toEqual({ skills: ["Pipedrive"], added: ["Pipedrive"], problems: [] });
+    expect(addOwnSkills(["Pipedrive"], "SPSS,  Power   Apps, ").skills).toEqual(["Pipedrive", "SPSS", "Power Apps"]);
   });
 
   it("turns down a skill that is already checked, and says so", () => {
@@ -32,7 +32,7 @@ describe("addOwnSkills", () => {
   });
 
   it("ignores input without a name in it", () => {
-    expect(addOwnSkills(["SAP"], " , - ,")).toEqual({ skills: ["SAP"], added: [], problems: [] });
+    expect(addOwnSkills(["SPSS"], " , - ,")).toEqual({ skills: ["SPSS"], added: [], problems: [] });
   });
 });
 
@@ -50,15 +50,15 @@ describe("saving own skills", () => {
   it("brings them back on the next visit", () => {
     stubStorage();
     expect(loadOwnSkills()).toEqual([]);
-    saveOwnSkills(["Salesforce", "S/4HANA"]);
-    expect(loadOwnSkills()).toEqual(["Salesforce", "S/4HANA"]);
+    saveOwnSkills(["Pipedrive", "S/4HANA"]);
+    expect(loadOwnSkills()).toEqual(["Pipedrive", "S/4HANA"]);
   });
 
   it("drops a saved skill once the dictionary knows it, so it isn't counted twice", () => {
     const saved = stubStorage();
-    saveOwnSkills(["Salesforce"]);
-    for (const key of Object.keys(saved)) saved[key] = saved[key].replace("Salesforce", "Salesforce,React");
-    expect(loadOwnSkills()).toEqual(["Salesforce"]);
+    saveOwnSkills(["Pipedrive"]);
+    for (const key of Object.keys(saved)) saved[key] = saved[key].replace("Pipedrive", "Pipedrive,React");
+    expect(loadOwnSkills()).toEqual(["Pipedrive"]);
   });
 
   it("does without when the browser doesn't allow saving", () => {
@@ -67,6 +67,6 @@ describe("saving own skills", () => {
     };
     vi.stubGlobal("localStorage", { getItem: blocked, setItem: blocked });
     expect(loadOwnSkills()).toEqual([]);
-    expect(() => saveOwnSkills(["Salesforce"])).not.toThrow();
+    expect(() => saveOwnSkills(["Pipedrive"])).not.toThrow();
   });
 });

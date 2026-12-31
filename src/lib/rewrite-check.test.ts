@@ -30,7 +30,7 @@ describe("compareRewrite", () => {
 
   it("checks the visitor's own skills too", () => {
     const original = "Built reports for the sales team";
-    expect(compareRewrite(original, "Built Salesforce reports for the sales team", { ownSkills: ["Salesforce"] }).added).toEqual(["Salesforce"]);
+    expect(compareRewrite(original, "Built Pipedrive reports for the sales team", { ownSkills: ["Pipedrive"] }).added).toEqual(["Pipedrive"]);
   });
 
   it("reads a number the same in words and digits", () => {

@@ -1,5 +1,6 @@
 /**
- * A small, hand-curated skill dictionary.
+ * A hand-curated skill dictionary. Words that job posts often use for something else, such as "logistics" or
+ * "GDPR" in the small print, are left out: visitors can add those themselves.
  *
  * Matching is deliberately rule-based rather than AI-based: it is instant,
  * free, explainable ("we found 'Next.js' in your résumé") and easy to test.
@@ -149,6 +150,137 @@ export const SKILLS: Skill[] = [
   { name: "Tableau", aliases: ["tableau"] },
   { name: "Android", aliases: ["android"] },
   { name: "iOS", aliases: ["ios"] },
+
+  // Sales & customers
+  { name: "Salesforce", aliases: ["salesforce", "sfdc"] },
+  { name: "HubSpot", aliases: ["hubspot"] },
+  { name: "Zendesk", aliases: ["zendesk"] },
+  { name: "CRM", aliases: ["crm", "customer relationship management"] },
+  { name: "Lead generation", aliases: ["lead generation", "lead gen", "generating leads", "generated leads"] },
+  { name: "Cold calling", aliases: ["cold calling", "cold calls", "cold call"] },
+  { name: "Prospecting", aliases: ["prospecting"] },
+  { name: "Account management", aliases: ["account management"] },
+  { name: "Negotiation", aliases: ["negotiation", "negotiations", "negotiating"] },
+  { name: "Upselling", aliases: ["upselling", "upsell", "cross selling", "cross sell"] },
+  { name: "Customer service", aliases: ["customer service"] },
+  { name: "Cash handling", aliases: ["cash handling", "handling cash", "handled cash", "cash register"] },
+  { name: "Point of sale", aliases: ["point of sale", "pos system", "pos systems"], exactCase: ["EPOS"] },
+  { name: "Merchandising", aliases: ["merchandising"] },
+
+  // Marketing & design
+  { name: "Digital marketing", aliases: ["digital marketing"] },
+  { name: "Content marketing", aliases: ["content marketing"] },
+  { name: "Social media marketing", aliases: ["social media marketing", "social media management", "social media strategy", "social media campaigns", "social media content", "social media channels", "social media accounts"] }, // not "follow us on social media"
+  { name: "Email marketing", aliases: ["email marketing"] },
+  { name: "Paid advertising", aliases: ["ppc", "pay per click", "paid search", "paid social", "paid media"], exactCase: ["SEM"] },
+  { name: "Google Analytics", aliases: ["google analytics", "ga4"] },
+  { name: "Google Ads", aliases: ["google ads", "adwords"] },
+  { name: "Meta Ads", aliases: ["meta ads", "facebook ads"] },
+  { name: "Mailchimp", aliases: ["mailchimp"] },
+  { name: "Copywriting", aliases: ["copywriting"] },
+  { name: "Market research", aliases: ["market research"] },
+  { name: "Event planning", aliases: ["event planning", "event management"] },
+  { name: "E-commerce", aliases: ["e commerce", "ecommerce"] },
+  { name: "Shopify", aliases: ["shopify"] },
+  { name: "WordPress", aliases: ["wordpress"] },
+  { name: "Graphic design", aliases: ["graphic design"] },
+  { name: "Video editing", aliases: ["video editing"] },
+  { name: "Photoshop", aliases: ["photoshop"] },
+  { name: "Illustrator", aliases: ["adobe illustrator"], exactCase: ["Illustrator"] },
+  { name: "InDesign", aliases: ["indesign"] },
+  { name: "Premiere Pro", aliases: ["premiere pro"] },
+  { name: "After Effects", exactCase: ["After Effects"] },
+  { name: "Canva", aliases: ["canva"] },
+  { name: "AutoCAD", aliases: ["autocad"] },
+  { name: "SolidWorks", aliases: ["solidworks"] },
+
+  // Finance & accounting
+  { name: "QuickBooks", aliases: ["quickbooks"] },
+  { name: "Xero", aliases: ["xero"] },
+  { name: "SAP", exactCase: ["SAP"] },
+  { name: "NetSuite", aliases: ["netsuite"] },
+  { name: "Bookkeeping", aliases: ["bookkeeping"] },
+  { name: "Accounts payable", aliases: ["accounts payable"] },
+  { name: "Accounts receivable", aliases: ["accounts receivable"] },
+  { name: "Payroll", aliases: ["payroll"] },
+  { name: "Reconciliation", aliases: ["reconciliation", "reconciliations", "reconciling", "reconciled"] },
+  { name: "Financial reporting", aliases: ["financial reporting", "financial reports", "financial statements"] },
+  { name: "Financial modelling", aliases: ["financial modelling", "financial modeling", "financial model", "financial models"] },
+  { name: "Budgeting", aliases: ["budgeting", "budget management", "managing budgets", "managed budgets"] },
+  { name: "Forecasting", aliases: ["forecasting", "forecasts"] },
+  { name: "Auditing", aliases: ["auditing", "internal audit", "internal audits", "external audit", "external audits"] },
+  { name: "Tax returns", aliases: ["tax returns", "tax return", "tax preparation", "tax compliance"] },
+  { name: "GAAP", aliases: ["gaap"] },
+  { name: "IFRS", aliases: ["ifrs"] },
+  { name: "Risk management", aliases: ["risk management", "risk assessment", "risk assessments"] },
+
+  // Office & management
+  { name: "Microsoft Word", aliases: ["microsoft word", "ms word"] },
+  { name: "PowerPoint", aliases: ["powerpoint"] },
+  { name: "Outlook", aliases: ["microsoft outlook", "ms outlook"] },
+  { name: "Microsoft Office", aliases: ["microsoft office", "ms office", "office 365", "microsoft 365"] },
+  { name: "Google Sheets", aliases: ["google sheets"] },
+  { name: "Google Workspace", aliases: ["google workspace", "g suite"] },
+  { name: "Data entry", aliases: ["data entry"] },
+  { name: "Data analysis", aliases: ["data analysis", "analysing data", "analyzing data", "analysed data", "analyzed data"] },
+  { name: "Project management", aliases: ["project management"] },
+  { name: "Stakeholder management", aliases: ["stakeholder management", "managing stakeholders", "stakeholder engagement"] },
+  { name: "Change management", aliases: ["change management"] },
+  { name: "Process improvement", aliases: ["process improvement", "process improvements", "continuous improvement"] },
+  { name: "PMP", exactCase: ["PMP"] },
+  { name: "PRINCE2", aliases: ["prince2"] },
+  { name: "Asana", aliases: ["asana"] },
+  { name: "Trello", aliases: ["trello"] },
+
+  // People & law
+  { name: "Full-cycle recruiting", aliases: ["full cycle recruiting", "full cycle recruitment"] }, // not "our Talent Acquisition team"
+  { name: "Employee relations", aliases: ["employee relations"] },
+  { name: "Performance management", aliases: ["performance management"] },
+  { name: "Employment law", aliases: ["employment law", "labor law", "labour law"] },
+  { name: "Workday", exactCase: ["Workday"] },
+  { name: "Contract management", aliases: ["contract management", "contract drafting", "drafting contracts", "drafted contracts"] },
+  { name: "Regulatory compliance", aliases: ["regulatory compliance"] },
+  { name: "Legal research", aliases: ["legal research"] },
+
+  // Health & care
+  { name: "Patient care", aliases: ["patient care"] },
+  { name: "Nursing", aliases: ["nursing", "registered nurse"] },
+  { name: "Medication administration", aliases: ["medication administration", "administering medication", "administered medication", "medication management"] },
+  { name: "Electronic health records", aliases: ["electronic health records", "electronic health record", "electronic medical records", "electronic medical record"], exactCase: ["EHR", "EMR"] },
+  { name: "Vital signs", aliases: ["vital signs"] },
+  { name: "Infection control", aliases: ["infection control", "infection prevention"] },
+  { name: "First aid", aliases: ["first aid"] },
+  { name: "CPR", aliases: ["cardiopulmonary resuscitation"], exactCase: ["CPR"] },
+  { name: "Basic life support", aliases: ["basic life support"], exactCase: ["BLS"] },
+  { name: "Wound care", aliases: ["wound care"] },
+  { name: "Phlebotomy", aliases: ["phlebotomy", "venipuncture"] },
+  { name: "Care planning", aliases: ["care planning", "care plans"] },
+  { name: "Safeguarding", exactCase: ["Safeguarding"] },
+  { name: "Medical terminology", aliases: ["medical terminology"] },
+  { name: "Clinical trials", aliases: ["clinical trials", "clinical trial"] },
+  { name: "HIPAA", aliases: ["hipaa"] },
+
+  // Teaching
+  { name: "Lesson planning", aliases: ["lesson planning", "lesson plans", "lesson plan"] },
+  { name: "Classroom management", aliases: ["classroom management"] },
+  { name: "Curriculum development", aliases: ["curriculum development", "curriculum design"] },
+  { name: "Special education", aliases: ["special education"] },
+  { name: "Tutoring", aliases: ["tutoring"] },
+
+  // Hospitality, logistics & trades
+  { name: "Food safety", aliases: ["food safety", "food hygiene", "haccp"] },
+  { name: "Inventory management", aliases: ["inventory management", "inventory control", "stock management", "stock control"] },
+  { name: "Supply chain management", aliases: ["supply chain management", "managing supply chains"] },
+  { name: "Order picking", aliases: ["order picking", "picking and packing", "pick and pack"] },
+  { name: "Forklift", aliases: ["forklift"] },
+  { name: "Health and safety", aliases: ["health and safety", "health & safety", "osha"] },
+  { name: "Quality assurance", aliases: ["quality assurance"], exactCase: ["QA"] },
+  { name: "Quality control", aliases: ["quality control"] },
+  { name: "Six Sigma", aliases: ["six sigma"] },
+  { name: "Lean manufacturing", aliases: ["lean manufacturing"] },
+  { name: "Preventive maintenance", aliases: ["preventive maintenance", "preventative maintenance"] },
+  { name: "CNC", aliases: ["cnc"] },
+  { name: "Welding", aliases: ["welding"] },
 ];
 
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

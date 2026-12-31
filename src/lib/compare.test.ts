@@ -34,10 +34,10 @@ describe("rankJobs", () => {
 });
 
 describe("withOwnSkills", () => {
-  const OFFICE = "- Run web apps, Salesforce, SAP and Kubernetes";
+  const OFFICE = "- Run web apps, Pipedrive, SPSS and Kubernetes";
   const WEB = "- Build web apps with React, HL7 and FHIR";
-  const OWN = ["Salesforce", "SAP", "HL7", "FHIR"];
-  const resume = `${RESUME}\n• Used web apps like Salesforce and SAP every day`;
+  const OWN = ["Pipedrive", "SPSS", "HL7", "FHIR"];
+  const resume = `${RESUME}\n• Used web apps like Pipedrive and SPSS every day`;
   const summary = (jobs: RankedJob[]) => jobs.map(({ number, match }) => ({ number, skills: match.skillScore, score: match.score }));
 
   it("counts them in every job and ranks the jobs again", async () => {
@@ -51,8 +51,8 @@ describe("withOwnSkills", () => {
       { number: 1, skills: 67, score: 88 },
       { number: 2, skills: 33, score: 76 },
     ]);
-    expect(first.match).toMatchObject({ matchedSkills: ["Salesforce", "SAP"], missingSkills: ["Kubernetes"] });
-    expect(second.match.extraSkills).toEqual(["TypeScript", "Jest", "Salesforce", "SAP"]);
+    expect(first.match).toMatchObject({ matchedSkills: ["Pipedrive", "SPSS"], missingSkills: ["Kubernetes"] });
+    expect(second.match.extraSkills).toEqual(["TypeScript", "Jest", "Pipedrive", "SPSS"]);
   });
 
   it("changes nothing else, and nothing at all without own skills", async () => {
@@ -64,7 +64,7 @@ describe("withOwnSkills", () => {
 
   it("keeps jobs with the same score in the order of the form", async () => {
     const [first, second] = await rankJobs(resume, [WEB, WEB], embed);
-    expect(withOwnSkills(resume, [second, first], ["Salesforce"]).map((job) => job.number)).toEqual([1, 2]);
+    expect(withOwnSkills(resume, [second, first], ["Pipedrive"]).map((job) => job.number)).toEqual([1, 2]);
   });
 });
 

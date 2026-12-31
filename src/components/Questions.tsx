@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { REPO_URL } from "@/lib/site";
+import { AUTHOR } from "@/lib/site";
 import { Icon } from "./Icon";
 
 const QUESTIONS: { question: string; answer: ReactNode }[] = [
@@ -35,7 +35,7 @@ const QUESTIONS: { question: string; answer: ReactNode }[] = [
   {
     question: "The job asks for a skill you didn't find. What can I do?",
     answer:
-      "Add it yourself in the Skills part of your report. We know about 120 skills, mostly from software and data. Other names in the job post that look like skills are suggested there, so it's often one click.",
+      "Add it yourself in the Skills part of your report. We know more than 230 skills, from software and data to sales, finance, office work and health care. Other names in the job post that look like skills are suggested there, so it's often one click.",
   },
   {
     question: "Which files can I use?",
@@ -67,8 +67,8 @@ export function Questions() {
         </h2>
         <p className="mt-2 text-soft">
           Found a mistake, or is something missing?{" "}
-          <a href={`${REPO_URL}/issues`} target="_blank" className="link inline-block py-0.5 whitespace-nowrap">
-            Tell us on GitHub
+          <a href={AUTHOR.url} target="_blank" className="link inline-block py-0.5 whitespace-nowrap">
+            Tell the author
           </a>
         </p>
       </div>

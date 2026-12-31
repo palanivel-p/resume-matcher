@@ -78,14 +78,14 @@ describe("analyzeMatch", () => {
 });
 
 describe("checkSkills", () => {
-  const job = "- Run Salesforce reports and SQL queries";
-  const resume = "• Built Salesforce dashboards";
+  const job = "- Run Pipedrive reports and SQL queries";
+  const resume = "• Built Pipedrive dashboards";
 
   it("counts a visitor's own skills like the ones in the dictionary", () => {
     expect(checkSkills(resume, job, 50)).toMatchObject({ missingSkills: ["SQL"], matchedSkills: [], skillScore: 0, score: 44 });
-    expect(checkSkills(resume, job, 50, ["Salesforce", "SAP"])).toEqual({
+    expect(checkSkills(resume, job, 50, ["Pipedrive", "SPSS"])).toEqual({
       missingSkills: ["SQL"],
-      matchedSkills: ["Salesforce"],
+      matchedSkills: ["Pipedrive"],
       extraSkills: [],
       skillScore: 50,
       score: 50,

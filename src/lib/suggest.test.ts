@@ -10,14 +10,14 @@ const suggest = (...lines: string[]) => suggestSkills(post(...lines));
 
 describe("suggestSkills", () => {
   it("finds tools, standards and languages that the dictionary doesn't have", () => {
-    expect(suggest("Experience with Salesforce and other tools")).toEqual(["Salesforce"]);
-    expect(suggest("Knowledge of food safety rules such as HACCP and ISO 22000")).toEqual(["HACCP", "ISO 22000"]);
+    expect(suggest("Experience with Pipedrive and other tools")).toEqual(["Pipedrive"]);
+    expect(suggest("Knowledge of food safety rules such as GMP and ISO 22000")).toEqual(["GMP", "ISO 22000"]);
     expect(suggest("Fluent in German or Dutch")).toEqual(["German", "Dutch"]);
   });
 
   it("leaves out what the dictionary and the visitor's own list already have", () => {
     expect(suggest("Experience with React, Docker and Postgres")).toEqual([]);
-    expect(suggestSkills(post("Experience with Salesforce, SAP and Power Apps"), ["salesforce", "power-apps"])).toEqual(["SAP"]);
+    expect(suggestSkills(post("Experience with Pipedrive, SPSS and Power Apps"), ["pipedrive", "power-apps"])).toEqual(["SPSS"]);
   });
 
   it("goes by the words around a name", () => {
@@ -32,33 +32,33 @@ describe("suggestSkills", () => {
   });
 
   it("reads names separated by a slash, and names with an 'of' or a number in them", () => {
-    expect(suggest("Experience with Zendesk/Intercom")).toEqual(["Zendesk", "Intercom"]);
+    expect(suggest("Experience with Freshdesk/Intercom")).toEqual(["Freshdesk", "Intercom"]);
     expect(suggest("Experience with SOC 2, ISO 27001 and S/4HANA")).toEqual(["SOC 2", "ISO 27001", "S/4HANA"]);
     expect(suggest("Sales methods such as Command of the Message")).toEqual(["Command of the Message"]);
-    expect(suggest("Experience with SAP 5 years or more")).toEqual(["SAP"]);
+    expect(suggest("Experience with SPSS 5 years or more")).toEqual(["SPSS"]);
   });
 
   it("ignores the capital at the start of a sentence, but not in names that always have one", () => {
     expect(suggest("Hands-on experience in a busy shop", "Relevant certifications are a plus")).toEqual([]);
-    expect(suggest("Leverage Salesforce, or similar tools")).toEqual(["Salesforce"]);
-    expect(suggest("HubSpot experience is a plus")).toEqual(["HubSpot"]);
-    expect(suggest("Zendesk, Intercom or similar")).toEqual(["Zendesk", "Intercom"]);
+    expect(suggest("Leverage Pipedrive, or similar tools")).toEqual(["Pipedrive"]);
+    expect(suggest("BigCommerce experience is a plus")).toEqual(["BigCommerce"]);
+    expect(suggest("Freshdesk, Intercom or similar")).toEqual(["Freshdesk", "Intercom"]);
   });
 
   it("keeps the maker with the product, but doesn't suggest the maker alone", () => {
-    expect(suggest("Experience with Google Analytics and Microsoft Office")).toEqual(["Google Analytics", "Microsoft Office"]);
+    expect(suggest("Experience with Google Tag Manager and Microsoft Dynamics")).toEqual(["Google Tag Manager", "Microsoft Dynamics"]);
     expect(suggest("Experience at companies like Google", "Experience with Google")).toEqual([]);
   });
 
   it("drops job titles and other words around a name", () => {
-    expect(suggest("Experience as a Senior Salesforce Administrator")).toEqual(["Salesforce"]);
+    expect(suggest("Experience as a Senior Pipedrive Administrator")).toEqual(["Pipedrive"]);
     expect(suggest("Experience as a Senior Python Developer")).toEqual([]);
-    expect(suggest("Experience with AI-powered CRM tools")).toEqual(["CRM"]);
+    expect(suggest("Experience with AI-powered ERP tools")).toEqual(["ERP"]);
   });
 
   it("leaves out the employer and its products", () => {
-    const jobText = `${post("Experience with Acme Cloud and Zendesk", "Know the Acme style")}\n\nAbout us\nJoin Acme and grow with us.`;
-    expect(suggestSkills(jobText)).toEqual(["Zendesk"]);
+    const jobText = `${post("Experience with Acme Cloud and Freshdesk", "Know the Acme style")}\n\nAbout us\nJoin Acme and grow with us.`;
+    expect(suggestSkills(jobText)).toEqual(["Freshdesk"]);
   });
 
   it("leaves out words that the post also writes in lower case, unless they're tools with an everyday name", () => {
@@ -71,27 +71,27 @@ describe("suggestSkills", () => {
   });
 
   it("reads short lines, and names below each other as one list", () => {
-    expect(suggest("HubSpot experience")).toEqual(["HubSpot"]);
-    expect(suggest("Excel", "QuickBooks", "Zendesk")).toEqual(["QuickBooks", "Zendesk"]);
+    expect(suggest("BigCommerce experience")).toEqual(["BigCommerce"]);
+    expect(suggest("Excel", "FreshBooks", "Freshdesk")).toEqual(["FreshBooks", "Freshdesk"]);
     expect(suggest("Teamwork", "Punctuality", "JD1008")).toEqual([]);
   });
 
   it("only trusts unusual names where every noun has a capital, as in German", () => {
     const line = "Du planst mit Excel, Tabellen und Berichten die Lieferungen aus dem Lager in unsere Filialen";
-    const german = post(...["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag"].map((day) => `${line} am ${day}`), "Gute Kenntnisse in SAP");
-    expect(suggestSkills(german)).toEqual(["SAP"]);
+    const german = post(...["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag"].map((day) => `${line} am ${day}`), "Gute Kenntnisse in SPSS");
+    expect(suggestSkills(german)).toEqual(["SPSS"]);
   });
 
   it("suggests acronyms even without other clues, after the surer ones", () => {
-    expect(suggest("Write clear SOPs and keep them up to date", "Experience with Zendesk")).toEqual(["Zendesk", "SOP"]);
+    expect(suggest("Write clear SOPs and keep them up to date", "Experience with Freshdesk")).toEqual(["Freshdesk", "SOP"]);
   });
 
   it("puts the likeliest first and stops at the limit", () => {
-    const tools = ["Asana", "Trello", "Airtable", "Miro", "Coda", "Basecamp", "Wrike", "Smartsheet", "Clickup"];
+    const tools = ["Todoist", "Teamwork.com", "Airtable", "Miro", "Coda", "Basecamp", "Wrike", "Smartsheet", "Clickup"];
     const jobText = post(`Experience with ${tools.join(", ")}`);
     expect(suggestSkills(jobText)).toEqual(tools.slice(0, 8));
     // Adding one makes room for the next.
-    expect(suggestSkills(jobText, ["Asana"])).toEqual(tools.slice(1));
+    expect(suggestSkills(jobText, ["Todoist"])).toEqual(tools.slice(1));
   });
 
   it("only suggests what the skills check will find", () => {
@@ -107,7 +107,7 @@ describe("suggestSkills", () => {
   });
 
   it("isn't held up by a huge text without spaces", () => {
-    expect(suggest("A".repeat(200_000), "A/B/".repeat(50_000), "Experience with Zendesk")).toEqual(["Zendesk"]);
+    expect(suggest("A".repeat(200_000), "A/B/".repeat(50_000), "Experience with Freshdesk")).toEqual(["Freshdesk"]);
   });
 
   it("has something to show for each of the sample jobs", () => {

@@ -3,7 +3,7 @@ import { extractRequirements, jobTitle } from "./text";
 
 /**
  * Finds names in a job post that look like skills the dictionary doesn't have. English writes tools,
- * certificates and standards with capitals ("Salesforce", "HACCP"), but also teams, places, perks and the
+ * certificates and standards with capitals ("Pipedrive", "ISO 22000"), but also teams, places, perks and the
  * employer. The words around a name tell them apart: "experience with X" and "tools like X" are about a skill.
  *
  * It's a guess, so nothing counts until the visitor adds it. The rules were written with 585 real job posts. In 60
