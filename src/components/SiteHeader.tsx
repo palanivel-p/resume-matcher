@@ -18,7 +18,7 @@ export function SiteHeader() {
           <Link href="/#questions" className={LINK}>
             Questions
           </Link>
-          {/* On small phones there's only room for one link. The footer has this one too. */}
+          {/* On small phones there's only room for one link. */}
           <a href={REPO_URL} target="_blank" className={`${LINK} hidden sm:block`}>
             GitHub
           </a>
